@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>環境氣象學分析</title>
+<style>
+  :root {
+    --bg:      #0e1117;
+    --bg2:     #161b27;
+    --bg3:     #1e2535;
+    --accent:  #6366f1;
+    --accent2: #818cf8;
+    --accent-dim: rgba(99,102,241,0.15);
+    --text:    #e2e8f0;
+    --text2:   #8892a4;
+    --green:   #10b981;
+    --blue:    #38bdf8;
+    --purple:  #a78bfa;
+    --amber:   #f59e0b;
+    --red:     #f87171;
+    --border:  #2a3347;
+    --radius:  12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans TC', '微軟正黑體', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  header {
+    background: linear-gradient(160deg, #0e1117 0%, #1a1f35 100%);
+    padding: 22px 20px 16px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  header h1 {
+    font-size: 1.5rem;
+    color: var(--text);
+    letter-spacing: 4px;
+    font-weight: 700;
+  }
+  header h1 span { color: var(--accent2); }
+  header p { font-size: 0.78rem; color: var(--text2); margin-top: 6px; letter-spacing: 1px; }
+
+  .page { max-width: 600px; margin: 0 auto; padding: 0 14px; }
+
+  /* Section block */
+  .section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg3);
+  }
+  .section-header h2 { font-size: 0.95rem; color: var(--text); font-weight: 600; letter-spacing: 1px; }
+  .section-header span { font-size: 0.72rem; color: var(--text2); margin-left: auto; }
+  .section-body { padding: 16px; }
+
+  /* Form */
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 6px; letter-spacing: 0.5px; }
+  input[type=number], input[type=text], select {
+    width: 100%;
+    padding: 10px 13px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 0.93rem;
+    transition: border-color 0.2s;
+  }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.12); }
+  .hint { font-size: 0.72rem; color: var(--green); margin-top: 5px; }
+  .form-row { display: flex; gap: 10px; }
+  .form-row .form-group { flex: 1; }
+
+  /* Button */
+  .btn {
+    width: 100%;
+    padding: 11px;
+    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    border: none;
+    border-radius: 9px;
+    color: #fff;
+    font-size: 0.93rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 3px;
+    transition: opacity 0.2s, transform 0.1s;
+    box-shadow: 0 2px 12px rgba(99,102,241,0.35);
+  }
+  .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  /* Result */
+  .result-box {
+    display: none;
+    margin-top: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .result-box.show { display: block; }
+  .result-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .result-sub { font-size: 0.76rem; color: var(--text2); margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .chip-me  { background: rgba(16,185,129,0.12);  border: 1px solid rgba(16,185,129,0.4);  color: #34d399; }
+  .chip-hse { background: rgba(56,189,248,0.12);  border: 1px solid rgba(56,189,248,0.4);  color: #7dd3fc; }
+  .chip-rel { background: var(--accent-dim);       border: 1px solid rgba(99,102,241,0.4);  color: var(--accent2); }
+  .result-desc {
+    font-size: 0.84rem;
+    color: var(--text);
+    line-height: 1.78;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+  /* 九宮格 */
+  .palace-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    margin-top: 12px;
+  }
+  .palace-cell {
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 4px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    min-height: 74px;
+  }
+  .palace-cell .p-dir  { font-size: 0.68rem; color: var(--text2); margin-bottom: 3px; }
+  .palace-cell .p-role { font-size: 0.78rem; color: var(--text); font-weight: 600; margin-bottom: 5px; }
+  .palace-cell .p-tag  { font-size: 0.66rem; padding: 2px 8px; border-radius: 10px; font-weight: 700; }
+  .palace-cell.ji    { background: rgba(245,158,11,0.1);  border-color: rgba(245,158,11,0.5); }
+  .palace-cell.ji    .p-tag { background: var(--amber);  color: #0e1117; }
+  .palace-cell.cai   { background: rgba(16,185,129,0.1);  border-color: rgba(16,185,129,0.5); }
+  .palace-cell.cai   .p-tag { background: var(--green);  color: #fff; }
+  .palace-cell.xiong { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.5); }
+  .palace-cell.xiong .p-tag { background: var(--red);    color: #fff; }
+  .palace-cell.ji2   { background: rgba(167,139,250,0.1); border-color: rgba(167,139,250,0.5); }
+  .palace-cell.ji2   .p-tag { background: var(--purple); color: #fff; }
+  .palace-legend {
+    display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; justify-content: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.71rem; color: var(--text2); }
+  .legend-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* 宅向方向按鈕 */
+  .dir-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .dir-btn {
+    padding: 11px 4px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text2);
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+  }
+  .dir-btn:hover:not(.disabled) { border-color: var(--accent); color: var(--text); background: var(--accent-dim); }
+  .dir-btn.selected { background: var(--accent-dim); border-color: var(--accent2); color: var(--accent2); font-weight: 700; }
+  .dir-btn.disabled { opacity: 0.25; cursor: default; }
+
+  /* Info box */
+  .info-box {
+    background: rgba(56,189,248,0.05);
+    border: 1px solid rgba(56,189,248,0.18);
+    border-radius: 9px;
+    padding: 10px 13px;
+    margin-top: 12px;
+    font-size: 0.77rem;
+    color: var(--text2);
+    line-height: 1.68;
+  }
+  .info-box strong { color: var(--blue); }
+
+  /* 宅氣顏色 */
+  .zq-名望 { color: #f59e0b; }
+  .zq-財祿 { color: #10b981; }
+  .zq-衰財 { color: #38bdf8; }
+  .zq-官貴 { color: #a78bfa; }
+  .zq-交換 { color: #fb923c; }
+  .zq-利開 { color: #cbd5e1; }
+  .zq-利絕 { color: #64748b; }
+  .zq-敗壞 { color: #f87171; }
+  .zq-官煞 { color: #fca5a5; }
+
+  footer { text-align: center; padding: 20px; font-size: 0.7rem; color: #2a3347; }
+
+  /* 平面圖上傳區 hover */
+  #fp-upload-area:hover { border-color: var(--accent); }
+
+  /* 方向按鈕 */
+  .fp-dir-btn {
+    padding: 6px 14px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg3); color: var(--text2); font-size: 0.8rem; cursor: pointer;
+    transition: all 0.18s;
+  }
+  .fp-dir-btn:hover { border-color: var(--accent); color: var(--text); }
+  .fp-dir-btn.active { background: var(--accent-dim); border-color: var(--accent2); color: var(--accent2); font-weight: 700; }
+
+  /* 九宮格疊加層格子 */
+  .fp-cell {
+    border: 2px solid rgba(255,255,255,0.25);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.3);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 3px; font-family: 'Noto Sans TC', sans-serif;
+    transition: background 0.2s;
+    position: relative;
+  }
+  .fp-cell .fp-dir-label  { font-size: 0.65rem; color: rgba(255,255,255,0.7); text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+  .fp-cell .fp-role-label { font-size: 0.78rem; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+  .fp-cell .fp-tag-label  { font-size: 0.65rem; padding: 2px 8px; border-radius: 8px; font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+  .fp-cell.fp-ji    { background: rgba(245,158,11,0.52); border-color: rgba(245,158,11,0.75); }
+  .fp-cell.fp-ji    .fp-tag-label { background: #f59e0b; color: #000; }
+  .fp-cell.fp-cai   { background: rgba(16,185,129,0.48); border-color: rgba(16,185,129,0.75); }
+  .fp-cell.fp-cai   .fp-tag-label { background: #059669; color: #fff; }
+  .fp-cell.fp-xiong { background: rgba(248,113,113,0.48); border-color: rgba(248,113,113,0.75); }
+  .fp-cell.fp-xiong .fp-tag-label { background: #dc2626; color: #fff; }
+  .fp-cell.fp-ji2   { background: rgba(167,139,250,0.45); border-color: rgba(167,139,250,0.75); }
+  .fp-cell.fp-ji2   .fp-tag-label { background: #7c3aed; color: #fff; }
+  .fp-cell.fp-neutral { background: rgba(0,0,0,0.22); border-color: rgba(255,255,255,0.15); }
+
+  /* 放大 Modal */
+  #svg-modal {
+    display: none; position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0,0,0,0.85); align-items: center; justify-content: center;
+  }
+  #svg-modal.open { display: flex; }
+  #svg-modal-inner {
+    background: #1a0a08; border-radius: 16px; padding: 20px;
+    max-width: 92vw; max-height: 88vh; overflow: auto;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+    position: relative;
+  }
+  #svg-modal svg { width: 80vw; max-width: 520px; height: auto; display: block; }
+  #svg-modal-close {
+    position: absolute; top: 10px; right: 14px;
+    font-size: 1.4rem; color: #888; cursor: pointer; line-height: 1;
+  }
+  #svg-modal-close:hover { color: #fff; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏠 <span>環境氣象學</span></h1>
+  <p>喜用 · 宅氣 · 定位 · 宅向 完整分析</p>
+</header>
+<div style="text-align:center;padding:8px 16px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+  <a href="../index.html" style="display:inline-block;padding:6px 20px;background:var(--accent-dim);border:1px solid rgba(99,102,241,0.4);border-radius:20px;color:var(--accent2);font-size:0.8rem;text-decoration:none;letter-spacing:1px;">← 回到九宮姓名筆劃查詢</a>
+  <a href="../compass/" style="display:inline-block;padding:6px 20px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.4);border-radius:20px;color:#fbbf24;font-size:0.8rem;text-decoration:none;letter-spacing:1px;">🧭 羅盤 / AR 定位</a>
+</div>
+
+<!-- 選人列（頂端，有資料時就顯示） -->
+<div id="person-bar" style="display:none; position:sticky; top:0; left:0; right:0; z-index:999;
+  background:var(--bg2); border-bottom:1px solid var(--border);
+  padding:10px 16px; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
+  <div style="display:flex; align-items:center; gap:7px; flex-shrink:0;">
+    <span style="font-size:0.72rem; color:var(--text2);">目前分析</span>
+    <span id="person-current" style="font-size:0.92rem; font-weight:700; color:var(--accent2); letter-spacing:1px;">—</span>
+  </div>
+  <div id="person-btns" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+</div>
+
+<div class="page">
+
+  <!-- ===== 人物資料卡 ===== -->
+  <div id="profile-card" style="display:none; margin-bottom:16px;">
+    <div class="section">
+      <div class="section-header">
+        <h2>👤 分析對象</h2>
+        <span id="profile-name-label">—</span>
+      </div>
+      <div class="section-body" id="profile-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== 喜用 + 宅氣 合併輸入 ===== -->
+  <div class="section">
+    <div class="section-header">
+      <h2>🏠 房屋資料輸入</h2>
+      <span>輸入一次，喜用與宅氣同時計算</span>
+    </div>
+    <div class="section-body">
+      <div class="form-group">
+        <label>完整門牌號碼</label>
+        <input type="text" id="addr_input" placeholder="如：福州街15號、32號之1、15號之2" oninput="parseAddr()">
+        <div class="hint" id="addr_hint" style="color:var(--gold2); min-height:1.2em;"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>購入／入住年份（民國）</label>
+          <input type="number" id="zq_year_buy" placeholder="如108、110" min="80" max="200" oninput="autoCalc()">
+        </div>
+        <div class="form-group">
+          <label>今年（民國）</label>
+          <input type="number" id="zq_year_now" value="115" min="80" max="200" oninput="autoCalc()">
+        </div>
+      </div>
+      <!-- 隱藏欄位供舊邏輯使用 -->
+      <input type="hidden" id="xi_ming">
+      <input type="hidden" id="xi_house">
+      <input type="hidden" id="zq_house">
+      <input type="hidden" id="zq_year" value="115">
+      <button class="btn" onclick="calcAll()">開 始 分 析</button>
+
+      <!-- 喜用結果 -->
+      <div class="result-box" id="xi_result" style="margin-top:14px;">
+        <div style="font-size:0.72rem;color:var(--text2);margin-bottom:6px;">⚖️ 喜用分析</div>
+        <div class="result-name" id="xi_title">—</div>
+        <div class="result-sub" id="xi_sub">—</div>
+        <div class="chips" id="xi_chips"></div>
+        <div class="result-desc" id="xi_desc">—</div>
+      </div>
+
+      <!-- 宅氣結果（雙年） -->
+      <div class="result-box" id="zq_result" style="margin-top:10px;">
+        <div style="font-size:0.72rem;color:var(--text2);margin-bottom:8px;">🌊 宅氣分析</div>
+        <div id="zq_dual"></div>
+      </div>
+
+      <div class="info-box">
+        <strong>說明：</strong>有「之幾」就用之幾的數字計算；只有號就用號的數字。氣從1月1日算到12月31日，空半年以上以空亡論。
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 定位 ===== -->
+  <div class="section">
+    <div class="section-header">
+      <h2>🗺️ 個人定位</h2>
+      <span>吉・財・兇・忌位查詢</span>
+    </div>
+    <div class="section-body">
+      <div class="form-group">
+        <label>命宮相併數（1～9）</label>
+        <input type="number" id="dw_ming" placeholder="如命宮28→2+8=10→1+0=1" min="1" max="9">
+        <div class="hint">將命宮反覆相加至個位數</div>
+      </div>
+      <button class="btn" onclick="calcDingWei()">顯 示 定 位 圖</button>
+      <div id="dw_result" style="display:none;">
+        <div class="palace-grid" id="dw_grid"></div>
+        <div class="palace-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#d4a017"></div>吉位（命宮位置）</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#5ab05a"></div>財位（退一位）</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#c03030"></div>兇位（忌坐）</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#8a4aaa"></div>忌位（忌睡）</div>
+        </div>
+        <div class="info-box" id="dw_tips" style="margin-top:10px;"></div>
+      </div>
+      <div class="info-box" style="margin-top:12px;">
+        <strong>原則：</strong>吉位不能開門 / 財位要動不要靜（廁所沒關係）/ 兇位不能坐辦公 / 忌位不能睡覺
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 平面圖定位 ===== -->
+  <div class="section">
+    <div class="section-header">
+      <h2>📐 平面圖自動定位</h2>
+      <span>上傳平面圖，自動疊加吉財兇忌</span>
+    </div>
+    <div class="section-body">
+
+      <!-- 上傳區 -->
+      <div id="fp-upload-area" onclick="document.getElementById('fp-file').click()"
+        style="border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:border-color 0.2s;margin-bottom:12px;">
+        <div style="font-size:2rem;margin-bottom:6px;">🏠</div>
+        <div style="font-size:0.85rem;color:var(--text2);">點擊上傳平面圖（JPG / PNG）</div>
+        <input type="file" id="fp-file" accept="image/*" style="display:none;" onchange="loadFloorPlan(this)">
+      </div>
+
+      <!-- 方向選擇 -->
+      <div id="fp-controls" style="display:none;margin-bottom:12px;">
+
+        <!-- === 定位方式選擇 === -->
+        <div style="margin-bottom:14px;">
+          <label style="font-size:0.8rem;color:var(--text2);display:block;margin-bottom:8px;">📍 選擇定位方式</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="showLocMode('compass')"
+              id="loc-tab-compass"
+              style="flex:1;min-width:120px;padding:9px 8px;border-radius:9px;border:1.5px solid var(--accent);
+                background:var(--accent-dim);color:var(--accent2);font-size:0.82rem;font-weight:600;cursor:pointer;">
+              🧭 方案一：手機指南針
+            </button>
+            <button onclick="showLocMode('map')"
+              id="loc-tab-map"
+              style="flex:1;min-width:120px;padding:9px 8px;border-radius:9px;border:1.5px solid var(--border);
+                background:transparent;color:var(--text2);font-size:0.82rem;font-weight:600;cursor:pointer;">
+              🗺️ 方案二：地圖查詢
+            </button>
+            <button onclick="showLocMode('manual')"
+              id="loc-tab-manual"
+              style="flex:1;min-width:100px;padding:9px 8px;border-radius:9px;border:1.5px solid var(--border);
+                background:transparent;color:var(--text2);font-size:0.82rem;font-weight:600;cursor:pointer;">
+              ✋ 手動選擇
+            </button>
+          </div>
+        </div>
+
+        <!-- 方案一：手機指南針 -->
+        <div id="loc-panel-compass" style="margin-bottom:14px;">
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:0.8rem;color:var(--text2);margin-bottom:10px;line-height:1.6;">
+              📱 把手機「上方」對齊平面圖的「上方」<br>再按下方按鈕，自動讀取羅盤角度
+            </div>
+            <button onclick="startCompass()"
+              style="padding:10px 24px;background:linear-gradient(135deg,var(--accent),#7c3aed);border:none;
+                border-radius:8px;color:#fff;font-size:0.9rem;font-weight:700;cursor:pointer;letter-spacing:2px;">
+              🧭 偵測方位
+            </button>
+            <div id="compass-status" style="margin-top:10px;font-size:0.8rem;color:var(--text2);min-height:20px;"></div>
+            <div id="compass-result" style="display:none;margin-top:8px;">
+              <div style="font-size:1.4rem;font-weight:800;color:var(--accent2);" id="compass-deg-big">—</div>
+              <div style="font-size:0.78rem;color:var(--text2);" id="compass-dir-name">—</div>
+              <button onclick="applyCompassDeg()"
+                style="margin-top:8px;padding:7px 20px;background:var(--green);border:none;border-radius:7px;
+                  color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;">
+                ✅ 套用此角度
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 方案二：Google Maps -->
+        <div id="loc-panel-map" style="display:none;margin-bottom:14px;">
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;">
+            <div style="font-size:0.8rem;color:var(--text2);margin-bottom:8px;line-height:1.6;">
+              🗺️ 在地圖上找到您的建築物，查看平面圖「上方」朝哪個方向，再手動選擇。
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+              <input type="text" id="map-addr-input" placeholder="輸入地址（例：台北市信義路100號）"
+                style="flex:1;padding:9px 11px;background:var(--bg);border:1px solid var(--border);
+                  border-radius:8px;color:var(--text);font-size:0.85rem;">
+              <button onclick="openMapSearch()"
+                style="padding:9px 14px;background:var(--accent);border:none;border-radius:8px;
+                  color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;">
+                搜尋
+              </button>
+            </div>
+            <div id="map-frame-wrap" style="display:none;border-radius:8px;overflow:hidden;margin-bottom:8px;">
+              <iframe id="map-iframe" width="100%" height="240" style="border:none;display:block;" allowfullscreen></iframe>
+            </div>
+            <div style="font-size:0.72rem;color:var(--text2);">看完地圖後，請用下方「手動選擇」設定方向</div>
+          </div>
+        </div>
+
+        <!-- 手動選擇（預設隱藏，三個面板共用的是下方的滑桿/按鈕） -->
+        <div id="loc-panel-manual" style="display:none;"></div>
+
+        <!-- 快速方向（手動模式顯示 / 其他模式也可用） -->
+        <div id="fp-dir-buttons-wrap">
+          <label style="font-size:0.8rem;color:var(--text2);display:block;margin-bottom:6px;">平面圖「上方」朝哪個方向？</label>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">
+            <button class="fp-dir-btn" data-deg="0"   onclick="setFpDeg(0,this)">↑ 北</button>
+            <button class="fp-dir-btn" data-deg="45"  onclick="setFpDeg(45,this)">↑ 東北</button>
+            <button class="fp-dir-btn" data-deg="90"  onclick="setFpDeg(90,this)">↑ 東</button>
+            <button class="fp-dir-btn" data-deg="135" onclick="setFpDeg(135,this)">↑ 東南</button>
+            <button class="fp-dir-btn" data-deg="180" onclick="setFpDeg(180,this)">↑ 南</button>
+            <button class="fp-dir-btn" data-deg="225" onclick="setFpDeg(225,this)">↑ 西南</button>
+            <button class="fp-dir-btn" data-deg="270" onclick="setFpDeg(270,this)">↑ 西</button>
+            <button class="fp-dir-btn" data-deg="315" onclick="setFpDeg(315,this)">↑ 西北</button>
+          </div>
+
+          <!-- 精細旋轉滑桿 -->
+          <label style="font-size:0.8rem;color:var(--text2);display:block;margin-bottom:6px;">
+            精細旋轉：<strong id="fp-deg-display" style="color:var(--accent2);">0°</strong>
+            <span style="font-size:0.7rem;color:var(--text2);margin-left:6px;">（拖動滑桿微調）</span>
+          </label>
+          <input type="range" id="fp-rot-slider" min="0" max="359" value="0" step="1"
+            oninput="onFpSlider(this.value)"
+            style="width:100%;accent-color:var(--accent);cursor:pointer;margin-bottom:10px;">
+        </div>
+
+        <div style="font-size:0.75rem;color:var(--text2);margin-bottom:8px;">
+          命宮相併數：<strong id="fp-ming-show" style="color:var(--accent2);">—</strong>
+          <span id="fp-ming-warn" style="color:var(--amber);display:none;"> ⚠️ 請先選擇分析對象</span>
+        </div>
+      </div>
+
+      <!-- 平面圖 + 疊加層 -->
+      <div id="fp-canvas-wrap" style="display:none;position:relative;border-radius:10px;overflow:hidden;user-select:none;background:#000;">
+        <img id="fp-img" style="width:100%;display:block;border-radius:10px;opacity:0.85;" alt="平面圖">
+        <!-- overlay 放大 141% 讓旋轉時不露邊角 -->
+        <div id="fp-overlay-wrap" style="position:absolute;inset:-21%;pointer-events:none;">
+          <div id="fp-overlay" style="width:100%;height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);transform-origin:center center;"></div>
+        </div>
+      </div>
+      <div style="font-size:0.72rem;color:var(--text2);margin-top:8px;">
+        💡 圖片只存在您的瀏覽器，不會上傳到任何伺服器
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 宅向 ===== -->
+  <div class="section">
+    <div class="section-header">
+      <h2>🚪 宅向分析</h2>
+      <span>開門方向決定組織氣場</span>
+    </div>
+    <div class="section-body">
+      <label style="font-size:0.82rem;color:var(--text2);margin-bottom:8px;display:block;">選擇開門方向</label>
+      <div class="dir-grid">
+        <button class="dir-btn" data-dir="西北" onclick="selectDir(this)">西北</button>
+        <button class="dir-btn" data-dir="北"   onclick="selectDir(this)">北</button>
+        <button class="dir-btn" data-dir="東北" onclick="selectDir(this)">東北</button>
+        <button class="dir-btn" data-dir="西"   onclick="selectDir(this)">西</button>
+        <button class="dir-btn disabled">中<br><small style="font-size:0.62rem">不開門</small></button>
+        <button class="dir-btn" data-dir="東"   onclick="selectDir(this)">東</button>
+        <button class="dir-btn" data-dir="西南" onclick="selectDir(this)">西南</button>
+        <button class="dir-btn" data-dir="南"   onclick="selectDir(this)">南</button>
+        <button class="dir-btn" data-dir="東南" onclick="selectDir(this)">東南</button>
+      </div>
+      <div class="result-box" id="zx_result">
+        <div class="result-name" id="zx_title">—</div>
+        <div class="result-sub" id="zx_sub">—</div>
+        <div class="result-desc" id="zx_desc" style="border-top:none;padding-top:0;">—</div>
+      </div>
+      <div class="info-box">
+        <strong>觀念：</strong>組織越大宅向越重要。北氣強過南氣，西氣旺過東氣。集團總部依整棟大樓開門方向看，再細看各部門。
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<footer>環境氣象學分析工具 · JB 九宮系列</footer>
+
+<!-- 放大 Modal -->
+<div id="svg-modal" onclick="closeDiagramModal()">
+  <div id="svg-modal-inner" onclick="event.stopPropagation()">
+    <span id="svg-modal-close" onclick="closeDiagramModal()">✕</span>
+    <div id="svg-modal-content"></div>
+  </div>
+</div>
+
+<script>
+const ELEMENTS = { 1:'木', 2:'木', 3:'火', 4:'火', 5:'土', 6:'土', 7:'金', 8:'金', 9:'水', 0:'水' };
+const GENERATES = { '木':'火', '火':'土', '土':'金', '金':'水', '水':'木' };
+const CONTROLS  = { '金':'木', '木':'土', '土':'水', '水':'火', '火':'金' };
+const ELEM_SYMBOL = { '木':'🌳', '火':'🔥', '土':'⛰️', '金':'⚙️', '水':'💧' };
+
+const ZHAI_INFO = {
+  '無力宅': { color:'#4a8aba', short:'房生我・無力宅', desc:'房子生你，衝勁復原力降低，運被拖住，住進去很喜歡但搬不走。<br><br>✅ <b>適合：</b>公務員穩定任職、養老、無大志者。無力宅當官反而乖乖的。<br>❌ <b>不適合：</b>想衝業績、剛出社會打拚的人。' },
+  '回流宅': { color:'#e07050', short:'我生房・回流宅', desc:'你的氣源源流向房子，動力強，激發潛能。但你在奉獻，奉獻完了也再見了。<br><br>✅ <b>適合：</b>剛出社會3年磨練期、業務、小老闆、想激發潛能者。宅氣必須要好。<br>❌ <b>不適合：</b>已達高峰、需靠官位地位的人。' },
+  '同行宅': { color:'#c0c080', short:'同元素・同行宅', desc:'與房子同五行，靠宅氣與運控制。宅氣好跟著好，運不好跟著衰。<br><br>✅ <b>適合：</b>專業性行業（設計師、工程師、律師），讓個人運氣自由發揮。<br>⚠️ <b>注意：</b>住同行宅脾氣較易發作，需靠修為控制。' },
+  '官祿宅': { color:'#aa80f0', short:'房剋我・官祿宅', desc:'房子剋你，改造你成長，格調上升，使官運起來。<br><br>✅ <b>適合：</b>幫人做事、管理者、高階經理人、軍人、政務官。五年一波，不超過九年。<br>❌ <b>不適合：</b>白手起家剛起步、想靠自己求財的老闆。' },
+  '喜用宅': { color:'#d4a017', short:'我剋房・喜用宅', desc:'你剋房子，有改造資源的功能，可得財。凡是營業場所、從商者最適合。<br><br>✅ <b>適合：</b>已有組織、商業經營強、想創造財富的老闆。三年一小波，九年一大波。<br>❌ <b>不適合：</b>白手起家剛起步、運勢不好能力不足者。' }
+};
+
+const ZQ_CYCLE = ['衰財','敗壞','交換','利開','官貴','財祿','名望','利絕','官煞'];
+const ZQ_INFO = {
+  '名望': { color:'#f0c040', desc:'九股氣中最適合每種人。第一次做生意開店必選名望起步，一炮而紅。最喜歡專業技術、獨特性行業，可襯托知名度光芒。' },
+  '財祿': { color:'#5ab05a', desc:'氣往內流，最適合經商求財者的營業場所。命宮含暗財者居住，住久就知道如何賺錢，搭配喜用宅更好。清高者、公務人員不太適合。' },
+  '衰財': { color:'#7ab0e0', desc:'相當好的氣，福氣很旺又帶財氣（帶暗財）。唯一可與名望比擬的氣。居住平安有福報，經營逢貴人有暗財，店舖興旺財庫通。' },
+  '官貴': { color:'#aa80f0', desc:'使官氣格局擴大。最適合：當官者、一級主管、事業動態性質者。住進後若感覺升格，代表房子好要留住。扶強不扶弱，弱者不宜。' },
+  '交換': { color:'#f0a040', desc:'前身不好住進去反而好，脫胎換骨。適合想突破格局、轉行、翻身者。進去要花裝潢費用有除舊佈新之意。選交氣的房子暗財較弱。' },
+  '利開': { color:'#c0c0c0', desc:'氣很虛，財不易進，氣外流，對經商開店者不利。適合白手起家、剛創業、走出新格局的起步，或把業務主將外派拓展市場用。' },
+  '利絕': { color:'#888888', desc:'最不帶財的氣，搬進去業績起碼掉1/3以上。不適合做生意的人。純住宅、幫人做事、當官當主管無所謂。財團法人、公益性團體也可選。' },
+  '敗壞': { color:'#c05050', desc:'最不好的氣，讓運打不開，做生意選敗氣會死得很慘。輕者有是非波折，重者財利不順、災禍、盜竊、衝突。寧可等明年或另選他處。' },
+  '官煞': { color:'#e06060', desc:'兩極化的氣，扶強不扶弱。運勢強者、霸氣型人可順勢而起。但運不好者、有違法者住進必然官司纏身。新婚夫妻住進必定爭吵不斷。' }
+};
+
+const NUM_TO_DIR = { 1:'北', 2:'西南', 3:'東', 4:'東南', 5:'中宮', 6:'西北', 7:'西', 8:'東北', 9:'南' };
+const DIR_ROLE   = { '北':'坐鎮・帝', '西南':'文昌・相', '東':'領旗・將', '東南':'傳令・衛', '中宮':'廟堂・廟', '西北':'庫房・侯', '西':'靠山・世', '東北':'祿馬・帥', '南':'指揮・王' };
+
+const PERSONAL_POS = {
+  1: { 吉:'北',  財:'南',  兇:'東南', 忌:'中宮' },
+  2: { 吉:'西南',財:'北',  兇:'中宮', 忌:'西北' },
+  3: { 吉:'東',  財:'西南',兇:'西北', 忌:'西'   },
+  4: { 吉:'東南',財:'東',  兇:'西',   忌:'東北'  },
+  5: { 吉:'中宮',財:'東南',兇:'東北', 忌:'南'   },
+  6: { 吉:'西北',財:'中宮',兇:'南',   忌:'北'   },
+  7: { 吉:'西',  財:'西北',兇:'北',   忌:'西南'  },
+  8: { 吉:'東北',財:'西',  兇:'西南', 忌:'東'   },
+  9: { 吉:'南',  財:'東北',兇:'東',   忌:'東南'  }
+};
+const MING_ZHU_YI = {
+  1:'不睡中宮、南方打地鋪', 2:'不睡西北位', 3:'不睡西方位', 4:'不睡東北位',
+  5:'不睡南方位', 6:'不睡北方位', 7:'不睡西南位', 8:'不睡東方位', 9:'不睡東南位'
+};
+
+const ZX_DATA = {
+  '北':  { name:'獨裁門・稱霸門', type:'將門', desc:'獨裁型人或獨占市場行業最適合。靠個人魅力帶動，吸引專業人才。層級不到不要亂開。獨裁門——你自己左右，你自己指揮；稱霸門——在你的行業，人家擁護你稱霸。' },
+  '西南':{ name:'無助門・外求門', type:'外門', desc:'西南為思考、動腦、貴人之位，開門等於沒有貴人。命宮8的人不靠貴人，反而自己是別人的貴人可用。無助門——缺貴人；外求門——還可以到外面求到貴人。' },
+  '東':  { name:'缺將門・獨步門', type:'虎門', desc:'留不住高階主管，管理階層容易斷層，適合法務部、工廠。缺將門——幹部將才容易流失，靠自己領導；獨步門——你要有獨門技術，帶動領導屬下。' },
+  '東南':{ name:'不守門・迎賓門', type:'兵門', desc:'人氣最旺的開門，店面傳銷最適合，適合經濟部。不守門——守不住（當鋪金融業害怕）；迎賓門——人氣旺熱鬧滾滾，最喜歡人進來。補習班東南角不能缺。' },
+  '西北':{ name:'丟官門・修道門', type:'休門', desc:'當官或主管者最忌，住進注定丟官，官聚不住。丟官門——當官主管切忌；修道門——最適合廟公、修道院、宗教修行場所，開到自身吉位也沒關係。' },
+  '西':  { name:'勤勞門・再起門', type:'龍門', desc:'很好的位置，層級往上爬，刺激勤勞。勤勞門——訓練勤勞的力量；再起門——事業下滑換此辦公室可東山再起，爬得回來。' },
+  '東北':{ name:'虛空門・遠征門', type:'空門', desc:'氣最虛，打開等於讓人攻進來，不適合一般開店。虛空門——容易讓人攻進來，氣虛；遠征門——適合主動對外拓展業務、招攬客戶、往外攻打市場的行業。' },
+  '南':  { name:'號令門・進貢門', type:'天門', desc:'集團最高峰才適合開，層級不到不要亂開。號令門——說什麼大家都聽，發號施令（如法師、精神領袖）；進貢門——發展到最高程度，人家來朝拜晉見進貢。' }
+};
+
+// ===== 讀取九宮工具 localStorage 資料，自動帶入 =====
+function calcSumDigitNum(n) {
+  let s = parseInt(n);
+  while (s > 9) s = String(s).split('').reduce((a,b) => a + parseInt(b), 0);
+  return s;
+}
+
+let _persons = [];
+
+const ELEM_COLOR = { '木':'#34d399','火':'#fb923c','土':'#f59e0b','金':'#94a3b8','水':'#38bdf8' };
+const ELEM_BG    = { '木':'rgba(52,211,153,0.12)','火':'rgba(251,146,60,0.12)','土':'rgba(245,158,11,0.12)','金':'rgba(148,163,184,0.12)','水':'rgba(56,189,248,0.12)' };
+
+const EC = { '木':'#16a34a','火':'#dc2626','土':'#d97706','金':'#6b7280','水':'#0284c7' };
+
+function buildDiagramSvg(p) {
+  if (!p || !p.zong || !p.tian) return '';
+  const chars = [...(p.name||'')];
+  const s  = p.tian - 1;               // 姓氏筆劃
+  const n1 = p.ren - p.tian + 1;       // 名一筆劃
+  const n2 = chars.length >= 3 ? p.zong - p.ren : 0;  // 名二筆劃
+  const elOf = n => { const m={1:'木',2:'木',3:'火',4:'火',5:'土',6:'土',7:'金',8:'金',9:'水',0:'水'}; return m[n%10]||m[0]; };
+
+  // entries: 虛一 + 姓 + 名字
+  const entries = [
+    {ch:'虛一', st:1,  type:'vt'},
+    {ch:chars[0]||'?', st:s,  type:'sn', sub:'姓氏'},
+    {ch:chars[1]||'?', st:n1, type:'nm', sub:'名一'},
+  ];
+  if (chars.length >= 3) entries.push({ch:chars[2], st:n2, type:'nm', sub:'名二'});
+  entries.push({ch:'虛一', st:1, type:'vt'});
+
+  const H = 70, PAD = 20;
+  const totalH = entries.length * H + PAD * 2;
+  const W = 340;
+  const EX = 50, NX = 180, LX = 220;
+
+  let sv = `<svg viewBox="0 0 ${W} ${totalH}" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:320px;display:block">`;
+  sv += `<rect width="${W}" height="${totalH}" fill="#111827" rx="8"/>`;
+
+  const cy = i => PAD + i * H + H/2;
+  const gridRows = [
+    {label:'② 父母宮', sub:'天格', val:p.tian, el:p.tianEl, from:[0,1]},
+    {label:'③ 疾惡宮 ⑥ 財宮', sub:'人格', val:p.ren,  el:p.renEl,  from:[1,2]},
+    {label:'④ 奴僕宮', sub:'地格', val:p.di,   el:p.diEl,   from: chars.length>=3 ? [2,3]:[2,3]},
+  ];
+
+  // 連線到右側格數
+  gridRows.forEach((g,gi) => {
+    const [ia,ib] = g.from;
+    if (ia >= entries.length || ib >= entries.length) return;
+    const ya = cy(ia), yb = cy(ib), ym = (ya+yb)/2;
+    const nx = NX - 18;
+    sv += `<line x1="${EX+22}" y1="${ya}" x2="${nx}" y2="${ym}" stroke="#c8981a" stroke-width="0.8" opacity="0.6"/>`;
+    sv += `<line x1="${EX+22}" y1="${yb}" x2="${nx}" y2="${ym}" stroke="#c8981a" stroke-width="0.8" opacity="0.6"/>`;
+    // 格數圓圈
+    const gel = elOf(g.val);
+    const gc = EC[gel]||'#555';
+    sv += `<circle cx="${NX}" cy="${ym}" r="18" fill="${gc}"/>`;
+    sv += `<text x="${NX}" y="${ym-4}" text-anchor="middle" fill="#f5e6c8" font-size="13" font-weight="bold" font-family="sans-serif">${g.val}</text>`;
+    sv += `<text x="${NX}" y="${ym+10}" text-anchor="middle" fill="rgba(245,230,200,0.8)" font-size="9" font-family="sans-serif">${gel}</text>`;
+    // 右側說明
+    sv += `<text x="${LX+4}" y="${ym-4}" fill="#fbbf24" font-size="10" font-weight="bold" font-family="serif">${g.label}</text>`;
+    sv += `<text x="${LX+4}" y="${ym+9}" fill="#94a3b8" font-size="9" font-family="sans-serif">${g.sub}</text>`;
+  });
+
+  // 左側字圓圈
+  entries.forEach((e, i) => {
+    const y = cy(i);
+    const isVt = e.type === 'vt';
+    const col = isVt ? '#888' : (EC[elOf(e.st)]||'#555');
+    if (isVt) {
+      sv += `<circle cx="${EX}" cy="${y}" r="16" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+      sv += `<text x="${EX}" y="${y+4}" text-anchor="middle" fill="#aaa" font-size="10" font-family="serif">虛一</text>`;
+    } else {
+      sv += `<circle cx="${EX}" cy="${y}" r="22" fill="${col}"/>`;
+      sv += `<text x="${EX}" y="${y-3}" text-anchor="middle" fill="white" font-size="17" font-weight="bold" font-family="serif">${e.ch}</text>`;
+      sv += `<text x="${EX}" y="${y+13}" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-size="9" font-family="sans-serif">${e.st}劃</text>`;
+      if (e.sub) sv += `<text x="${EX+28}" y="${y+3}" fill="#fbbf24" font-size="9" font-family="sans-serif">${e.sub}</text>`;
+    }
+  });
+
+  // 命宮（底部）
+  const zY = totalH - PAD - 14;
+  const zEl = elOf(p.zong);
+  const zC = EC[zEl]||'#555';
+  sv += `<line x1="${EX+22}" y1="${cy(entries.length-2)}" x2="${NX-18}" y2="${zY}" stroke="#c8981a" stroke-width="1" stroke-dasharray="3,2" opacity="0.5"/>`;
+  sv += `<circle cx="${NX}" cy="${zY}" r="20" fill="${zC}"/>`;
+  sv += `<text x="${NX}" y="${zY-4}" text-anchor="middle" fill="#f5e6c8" font-size="14" font-weight="bold" font-family="sans-serif">${p.zong}</text>`;
+  sv += `<text x="${NX}" y="${zY+11}" text-anchor="middle" fill="rgba(245,230,200,0.8)" font-size="9" font-family="sans-serif">${zEl}</text>`;
+  sv += `<text x="${LX+4}" y="${zY-4}" fill="#fbbf24" font-size="10" font-weight="bold" font-family="serif">① 命宮</text>`;
+  sv += `<text x="${LX+4}" y="${zY+9}" fill="#94a3b8" font-size="9" font-family="sans-serif">總格</text>`;
+
+  sv += '</svg>';
+  return sv;
+}
+
+function renderProfileCard(p) {
+  const card = document.getElementById('profile-card');
+  const body = document.getElementById('profile-body');
+  const label = document.getElementById('profile-name-label');
+  if (!p || !p.zong) { card.style.display='none'; return; }
+
+  const hasFullData = p.tian !== undefined;
+  label.textContent = hasFullData ? `${p.name}・虛歲 ${p.age} 歲` : p.name;
+
+  if (!hasFullData) {
+    // 舊版 localStorage，只有命宮，提示重新計算
+    body.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;">
+        <span style="font-size:0.88rem;font-weight:600;color:var(--text);">命宮 ${p.zong}</span>
+        <span style="font-size:0.78rem;color:var(--amber);background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);padding:4px 12px;border-radius:8px;">
+          ⚠️ 請回到<a href="../index.html" style="color:var(--accent2);text-decoration:underline;">九宮工具</a>重新計算一次，即可顯示完整五格與流年資料
+        </span>
+      </div>`;
+    card.style.display = 'block';
+    return;
+  }
+
+  const svgHtml = p.svg || localStorage.getItem(p._svgKey || 'jb_diagram_svg') || buildDiagramSvg(p);
+
+  const flowBadge = p.flowStage
+    ? `<span style="display:inline-block;padding:4px 14px;border-radius:12px;background:${p.flowColor};color:#fff;font-weight:700;font-size:0.84rem;">${p.flowStage}・${p.flowMod}</span>`
+    : '<span style="color:var(--text2);">—</span>';
+
+  const jihuiBadge = p.jihuiName
+    ? `<span style="display:inline-block;padding:4px 14px;border-radius:12px;background:${p.jihuiColor};color:#fff;font-weight:700;font-size:0.84rem;">${p.jihuiName}・${p.jihuiSeason}</span>`
+    : '<span style="color:var(--text2);">—</span>';
+
+  body.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;">
+      <div style="overflow-x:auto;">
+        ${svgHtml
+          ? `<div onclick="openDiagramModal(this.querySelector('svg'))" style="max-width:100%;min-width:220px;cursor:zoom-in;position:relative;">
+               ${svgHtml}
+               <div style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.5);color:#aaa;font-size:0.65rem;padding:2px 7px;border-radius:8px;">🔍 點擊放大</div>
+             </div>`
+          : `<div style="font-size:0.78rem;color:var(--text2);padding:12px 0;">請回到<a href="../index.html" style="color:var(--accent2);">九宮工具</a>重新計算一次</div>`}
+      </div>
+      <div>
+        <div style="font-size:0.71rem;color:var(--text2);margin-bottom:8px;letter-spacing:1px;">▸ 今年流年運勢</div>
+        <div style="margin-bottom:6px;">${flowBadge}</div>
+        <div style="font-size:0.77rem;color:var(--text2);line-height:1.65;margin-bottom:14px;">${p.flowDesc||''}</div>
+        <div style="font-size:0.71rem;color:var(--text2);margin-bottom:8px;letter-spacing:1px;">▸ 命宮機會點</div>
+        <div style="margin-bottom:6px;">${jihuiBadge}</div>
+        <div style="font-size:0.75rem;color:var(--text2);line-height:1.5;">${p.jihuiDir||''}方位・${p.jihuiDesc||''}</div>
+      </div>
+    </div>`;
+  card.style.display = 'block';
+}
+
+function applyPerson(idx) {
+  const p = _persons[idx];
+  if (!p) return;
+  const lastDigit = p.zong % 10;
+  const sumDigit = calcSumDigitNum(p.zong);
+  document.getElementById('xi_ming').value = lastDigit;
+  document.getElementById('dw_ming').value = sumDigit;
+  // 更新當前人名顯示
+  const cur = document.getElementById('person-current');
+  if (cur) cur.textContent = `${p.name}（命宮 ${p.zong}）`;
+  // 更新按鈕選中狀態
+  document.querySelectorAll('#person-btns button').forEach((b, i) => {
+    b.style.background    = i === idx ? 'rgba(99,102,241,0.18)' : 'transparent';
+    b.style.borderColor   = i === idx ? 'rgba(99,102,241,0.7)' : 'rgba(99,102,241,0.25)';
+    b.style.color         = i === idx ? '#c7d2fe' : 'var(--text2)';
+    b.style.fontWeight    = i === idx ? '600' : 'normal';
+  });
+  renderProfileCard(p);
+  calcDingWei();
+  autoCalc();
+}
+
+function loadFromJiuGong() {
+  try {
+    const raw  = localStorage.getItem('jb_profile');
+    const rawB = localStorage.getItem('jb_profile_b');
+    // fallback to old keys
+    const zong  = localStorage.getItem('jb_zong');
+    const name  = localStorage.getItem('jb_name_display') || localStorage.getItem('jb_name');
+    if (!zong || !name) return;
+
+    const pA = raw  ? { ...JSON.parse(raw),  _svgKey: 'jb_diagram_svg'   } : { name, zong: parseInt(zong), _svgKey: 'jb_diagram_svg' };
+    const pB = rawB ? { ...JSON.parse(rawB), _svgKey: 'jb_diagram_svg_b' } : null;
+
+    _persons = [pA];
+    if (pB && pB.name) _persons.push(pB);
+
+    // 自動套用第一人
+    applyPerson(0);
+
+    // 顯示頂端列
+    document.getElementById('person-bar').style.display = 'flex';
+    if (_persons.length > 1) {
+      const btns = document.getElementById('person-btns');
+      btns.innerHTML = _persons.map((p, i) => {
+        const sd = calcSumDigitNum(p.zong);
+        return `<button onclick="applyPerson(${i})" style="
+          padding:7px 16px; border:1px solid ${i===0?'rgba(99,102,241,0.7)':'rgba(99,102,241,0.25)'}; border-radius:20px;
+          color:${i===0?'#c7d2fe':'var(--text2)'}; font-size:0.82rem; cursor:pointer;
+          background:${i===0?'rgba(99,102,241,0.18)':'transparent'};
+          font-weight:${i===0?'600':'normal'}; transition:all 0.18s;">
+          ${p.name}（命宮${p.zong}・相併${sd}）
+        </button>`;
+      }).join('');
+    }
+  } catch(e) {}
+}
+
+window.addEventListener('DOMContentLoaded', loadFromJiuGong);
+
+function calcSumDigit(n) {
+  let s = parseInt(n);
+  while (s > 9) s = String(s).split('').reduce((a,b) => a + parseInt(b), 0);
+  return s;
+}
+function getElement(d) { return ELEMENTS[parseInt(d) % 10] || ELEMENTS[0]; }
+function getRelation(meE, hsE) {
+  if (meE === hsE) return '同行宅';
+  if (GENERATES[hsE] === meE) return '無力宅';
+  if (GENERATES[meE] === hsE) return '回流宅';
+  if (CONTROLS[hsE] === meE) return '官祿宅';
+  if (CONTROLS[meE] === hsE) return '喜用宅';
+}
+
+// ===== 門牌解析 =====
+function parseAddr() {
+  const raw = document.getElementById('addr_input').value.trim();
+  const hint = document.getElementById('addr_hint');
+  if (!raw) { hint.textContent = ''; return; }
+
+  // 抓出所有數字片段（例：「福州街15號之1」→ [15, 1]）
+  const nums = raw.match(/\d+/g);
+  if (!nums) { hint.textContent = '格式錯誤，請包含數字'; return; }
+
+  let haoNum, zhiNum;
+  // 判斷有沒有「之」
+  const zhiMatch = raw.match(/之\s*(\d+)/);
+  if (zhiMatch) {
+    zhiNum = parseInt(zhiMatch[1]);
+    // 號數：「之」前最後一個數字
+    const beforeZhi = raw.substring(0, raw.indexOf('之'));
+    const beforeNums = beforeZhi.match(/\d+/g);
+    haoNum = beforeNums ? parseInt(beforeNums[beforeNums.length - 1]) : null;
+  } else {
+    // 沒有「之」，取最後一個數字（即號碼）
+    haoNum = parseInt(nums[nums.length - 1]);
+    zhiNum = null;
+  }
+
+  // 計算用的數字：有「之」用之幾，否則用號數
+  const calcNum = zhiNum !== null ? zhiNum : haoNum;
+  const lastDigit = calcNum % 10;
+  const sumDigit = calcSumDigit(calcNum);
+
+  // 填入隱藏欄位
+  document.getElementById('xi_house').value = lastDigit;
+  document.getElementById('zq_house').value = calcNum;
+
+  // 顯示解析結果
+  let hintText = zhiNum !== null
+    ? `號${haoNum}・之${zhiNum} → 使用「之${zhiNum}」計算 | 個位：${lastDigit} | 相併：${sumDigit}`
+    : `號${haoNum} → 個位：${lastDigit} | 相併：${sumDigit}`;
+  hint.textContent = '✓ ' + hintText;
+
+  autoCalc();
+}
+
+function autoCalc() {
+  const hv = document.getElementById('zq_house').value;
+  if (!hv) return;
+  // 若有命宮也自動觸發完整計算
+  const mv = document.getElementById('xi_ming').value;
+  if (mv !== '') calcAll();
+}
+
+function calcAll() {
+  const mv = document.getElementById('xi_ming').value;
+  const hv = document.getElementById('zq_house').value;
+  if (!hv) { alert('請輸入門牌號碼'); return; }
+
+  // ── 喜用 ──
+  if (mv !== '') {
+    const md = parseInt(mv) % 10;
+    const hd = parseInt(document.getElementById('xi_house').value) % 10;
+    const meE = getElement(md), hsE = getElement(hd);
+    const rel = getRelation(meE, hsE);
+    const info = ZHAI_INFO[rel];
+    const relDesc = rel === '同行宅' ? `${meE} ＝ ${hsE}` :
+      rel === '無力宅' ? `${hsE} 生 ${meE}` : rel === '回流宅' ? `${meE} 生 ${hsE}` :
+      rel === '官祿宅' ? `${hsE} 剋 ${meE}` : `${meE} 剋 ${hsE}`;
+    document.getElementById('xi_title').textContent = rel;
+    document.getElementById('xi_title').style.color = info.color;
+    document.getElementById('xi_sub').textContent = info.short;
+    document.getElementById('xi_chips').innerHTML = `
+      <div class="chip chip-me">${ELEM_SYMBOL[meE]} 我 ${md||10} → ${meE}</div>
+      <div class="chip chip-hse">${ELEM_SYMBOL[hsE]} 房 ${hd||10} → ${hsE}</div>
+      <div class="chip chip-rel" style="border-color:${info.color};color:${info.color}">${relDesc}</div>`;
+    document.getElementById('xi_desc').innerHTML = info.desc;
+    document.getElementById('xi_result').classList.add('show');
+  }
+
+  // ── 宅氣（雙年） ──
+  const H = calcSumDigit(hv);
+  const yearNow = parseInt(document.getElementById('zq_year_now').value) || 115;
+  const yearBuy = parseInt(document.getElementById('zq_year_buy').value) || 0;
+
+  function zqBlock(year, label) {
+    const Y = calcSumDigit(year);
+    const idx = ((H - Y + 6) % 9 + 9) % 9;
+    const name = ZQ_CYCLE[idx];
+    const info = ZQ_INFO[name];
+    return `<div style="margin-bottom:12px; padding:10px 12px; background:var(--bg); border-radius:8px; border-left:3px solid ${info.color};">
+      <div style="font-size:0.75rem;color:var(--text2);margin-bottom:4px;">${label}（民國${year}年・相併${Y}）</div>
+      <div style="font-size:1.2rem;font-weight:bold;color:${info.color};letter-spacing:2px;">${name}</div>
+      <div style="font-size:0.8rem;color:var(--text);margin-top:5px;line-height:1.6;">${info.desc}</div>
+    </div>`;
+  }
+
+  let dualHtml = zqBlock(yearNow, '📅 今年宅氣');
+  if (yearBuy && yearBuy !== yearNow) {
+    dualHtml = zqBlock(yearBuy, '🏠 購入年宅氣') + dualHtml;
+  }
+  document.getElementById('zq_dual').innerHTML =
+    `<div style="font-size:0.78rem;color:var(--text2);margin-bottom:8px;">房號相併：${H}</div>` + dualHtml;
+  document.getElementById('zq_result').classList.add('show');
+}
+
+// 舊函數保留相容性
+function calcXiYong() { calcAll(); }
+function calcZhaiQi() { calcAll(); }
+
+const GRID_ORDER = [['西南','南','東南'],['西','中宮','東'],['西北','北','東北']];
+function calcDingWei() {
+  const v = document.getElementById('dw_ming').value;
+  if (!v) return alert('請輸入命宮相併數');
+  const ming = calcSumDigit(v);
+  if (ming < 1 || ming > 9) return alert('請輸入1-9之間的數字');
+  const pos = PERSONAL_POS[ming];
+  const grid = document.getElementById('dw_grid');
+  grid.innerHTML = '';
+  GRID_ORDER.forEach(row => {
+    row.forEach(dir => {
+      const cell = document.createElement('div');
+      cell.className = 'palace-cell';
+      let tagText = '';
+      if (dir === pos.吉)  { cell.classList.add('ji');    tagText = '吉位'; }
+      else if (dir === pos.財)  { cell.classList.add('cai');   tagText = '財位'; }
+      else if (dir === pos.兇)  { cell.classList.add('xiong'); tagText = '兇位'; }
+      else if (dir === pos.忌)  { cell.classList.add('ji2');   tagText = '忌位'; }
+      const role = DIR_ROLE[dir] || dir;
+      cell.innerHTML = `
+        <div class="p-dir">${dir}</div>
+        <div class="p-role">${role.split('・')[0]}</div>
+        ${tagText ? `<div class="p-tag">${tagText}</div>` : ''}
+      `;
+      grid.appendChild(cell);
+    });
+  });
+  document.getElementById('dw_tips').innerHTML =
+    `<strong>命宮相併 ${ming} 的建議：</strong><br>
+    🌟 <b>吉位</b>（${pos.吉}）：命宮對應位置，坐這裡把自己發揮到最高峰，突顯個人。<br>
+    💰 <b>財位</b>（${pos.財}）：先天財庫，突顯組織，可供奉財神。<br>
+    ⚠️ <b>兇位</b>（${pos.兇}）：忌坐辦公，廁所在這無妨，不能安神位。<br>
+    🚫 <b>忌位</b>（${pos.忌}）：${MING_ZHU_YI[ming]}。`;
+  document.getElementById('dw_result').style.display = 'block';
+}
+
+// ===== 平面圖定位 =====
+// 標準九宮格位置（行,列）→ 方向
+const DIR_GRID_MAP = {
+  '北':[2,1],'南':[0,1],'東':[1,2],'西':[1,0],
+  '東北':[2,2],'東南':[0,2],'西北':[2,0],'西南':[0,0],'中宮':[1,1]
+};
+// 順時針旋轉映射（旋轉90°）
+const ROT_CW = {'北':'東','東':'南','南':'西','西':'北','東北':'東南','東南':'西南','西南':'西北','西北':'東北','中宮':'中宮'};
+function rotateDirCW(dir){ return ROT_CW[dir]||dir; }
+
+let _fpRotDeg = 0; // 平面圖「上方」對準的羅盤角度，0=北
+let _compassWatcher = null;
+let _compassLastDeg = 0;
+
+// ── 定位模式切換 ──
+function showLocMode(mode) {
+  ['compass','map','manual'].forEach(m => {
+    document.getElementById('loc-panel-'+m).style.display = (m===mode)?'block':'none';
+    const tab = document.getElementById('loc-tab-'+m);
+    if (tab) {
+      tab.style.border = (m===mode)?'1.5px solid var(--accent)':'1.5px solid var(--border)';
+      tab.style.background = (m===mode)?'var(--accent-dim)':'transparent';
+      tab.style.color = (m===mode)?'var(--accent2)':'var(--text2)';
+    }
+  });
+  // 手動模式顯示方向按鈕區；其他模式也保留（輔助用）
+  document.getElementById('fp-dir-buttons-wrap').style.display = (mode==='compass') ? 'none' : 'block';
+  if (mode !== 'compass') stopCompass();
+}
+
+// ── 方案一：手機指南針 ──
+function startCompass() {
+  const status = document.getElementById('compass-status');
+  const result = document.getElementById('compass-result');
+
+  // iOS 13+ 需要 requestPermission
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission().then(perm => {
+      if (perm === 'granted') _listenCompass();
+      else { status.textContent = '❌ 已拒絕感應器權限，請在 Safari 設定中開啟'; }
+    }).catch(() => { status.textContent = '❌ 無法取得感應器權限'; });
+  } else if (window.DeviceOrientationEvent) {
+    _listenCompass();
+  } else {
+    status.textContent = '⚠️ 此裝置/瀏覽器不支援羅盤感應器，請改用手動選擇';
+  }
+}
+
+function _listenCompass() {
+  const status = document.getElementById('compass-status');
+  const result = document.getElementById('compass-result');
+  status.textContent = '📡 偵測中，請保持手機水平...';
+  let readings = [], stableCount = 0;
+
+  _compassWatcher = function(e) {
+    // webkitCompassHeading (iOS) 或 alpha (Android，需換算)
+    let deg = null;
+    if (e.webkitCompassHeading != null) {
+      deg = Math.round(e.webkitCompassHeading);
+    } else if (e.alpha != null) {
+      deg = Math.round((360 - e.alpha) % 360);
+    }
+    if (deg === null) return;
+
+    readings.push(deg);
+    if (readings.length > 5) readings.shift();
+    // 穩定性判斷
+    const spread = Math.max(...readings) - Math.min(...readings);
+    if (spread < 8 && readings.length >= 4) {
+      const avg = Math.round(readings.reduce((a,b)=>a+b,0)/readings.length);
+      _compassLastDeg = avg;
+      status.textContent = '✅ 已鎖定';
+      result.style.display = 'block';
+      document.getElementById('compass-deg-big').textContent = avg + '°';
+      const DEG_DIR = [[0,'北'],[45,'東北'],[90,'東'],[135,'東南'],[180,'南'],[225,'西南'],[270,'西'],[315,'西北'],[360,'北']];
+      const closest = DEG_DIR.reduce((p,c)=>Math.abs(c[0]-avg)<Math.abs(p[0]-avg)?c:p);
+      document.getElementById('compass-dir-name').textContent = '約朝 ' + closest[1] + ' 方向';
+    } else {
+      status.textContent = '📡 偵測中… 請保持平穩（誤差 '+spread+'°）';
+    }
+  };
+  window.addEventListener('deviceorientationabsolute', _compassWatcher, true);
+  window.addEventListener('deviceorientation', _compassWatcher, true);
+}
+
+function stopCompass() {
+  if (_compassWatcher) {
+    window.removeEventListener('deviceorientationabsolute', _compassWatcher, true);
+    window.removeEventListener('deviceorientation', _compassWatcher, true);
+    _compassWatcher = null;
+  }
+}
+
+function applyCompassDeg() {
+  stopCompass();
+  setFpDeg(_compassLastDeg, null);
+  // 同步滑桿
+  document.getElementById('fp-rot-slider').value = _compassLastDeg;
+  document.getElementById('fp-deg-display').textContent = _compassLastDeg + '°';
+  document.getElementById('compass-status').textContent = '✅ 已套用 ' + _compassLastDeg + '°';
+  // 切換到手動面板讓大人看到結果
+  showLocMode('manual');
+}
+
+// ── 方案二：Google Maps 搜尋 ──
+function openMapSearch() {
+  const addr = document.getElementById('map-addr-input').value.trim();
+  if (!addr) return;
+  const encoded = encodeURIComponent(addr);
+  const src = `https://maps.google.com/maps?q=${encoded}&output=embed&z=18`;
+  document.getElementById('map-iframe').src = src;
+  document.getElementById('map-frame-wrap').style.display = 'block';
+}
+
+function loadFloorPlan(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('fp-img').src = e.target.result;
+    document.getElementById('fp-canvas-wrap').style.display = 'block';
+    document.getElementById('fp-controls').style.display = 'block';
+    document.getElementById('fp-upload-area').style.display = 'none';
+    renderFloorPlanOverlay();
+  };
+  reader.readAsDataURL(file);
+}
+
+function setFpDeg(deg, btn) {
+  _fpRotDeg = deg;
+  document.getElementById('fp-rot-slider').value = deg;
+  document.getElementById('fp-deg-display').textContent = deg + '°';
+  document.querySelectorAll('.fp-dir-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderFloorPlanOverlay();
+}
+
+function onFpSlider(val) {
+  _fpRotDeg = parseInt(val);
+  document.getElementById('fp-deg-display').textContent = val + '°';
+  // 高亮最接近的方位按鈕
+  const snapDirs = [0,45,90,135,180,225,270,315];
+  document.querySelectorAll('.fp-dir-btn').forEach(b => {
+    const bd = parseInt(b.dataset.deg);
+    b.classList.toggle('active', bd === snapDirs.reduce((prev,cur) =>
+      Math.abs(cur-_fpRotDeg) < Math.abs(prev-_fpRotDeg) ? cur : prev));
+  });
+  renderFloorPlanOverlay();
+}
+
+function renderFloorPlanOverlay() {
+  const overlay = document.getElementById('fp-overlay');
+  overlay.innerHTML = '';
+
+  // 取得命宮相併
+  const mingVal = parseInt(document.getElementById('dw_ming').value);
+  const fpMingShow = document.getElementById('fp-ming-show');
+  const fpMingWarn = document.getElementById('fp-ming-warn');
+  if (!mingVal || mingVal < 1 || mingVal > 9) {
+    fpMingShow.textContent = '未設定';
+    fpMingWarn.style.display = 'inline';
+    overlay.innerHTML = '<div style="grid-column:1/-1;grid-row:1/-1;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.5);font-size:0.8rem;">請先在「個人定位」輸入命宮相併數</div>';
+    return;
+  }
+  fpMingWarn.style.display = 'none';
+  fpMingShow.textContent = mingVal;
+
+  const pos = PERSONAL_POS[mingVal];
+
+  // 角度 → 旋轉步數（每步45°）
+  const rotSteps = Math.round(_fpRotDeg / 45) % 8;
+
+  function rotateDir(dir, steps) {
+    let d = dir;
+    for (let i = 0; i < steps; i++) d = rotateDirCW(d);
+    return d;
+  }
+
+  // 螢幕位置 [row][col] 對應的實際方向（反向旋轉）
+  const screenGrid = [['','',''],['','',''],['','','']];
+  const reverseSteps = (8 - rotSteps % 8) % 8;
+  Object.entries(DIR_GRID_MAP).forEach(([dir,[r,c]]) => {
+    screenGrid[r][c] = rotateDir(dir, reverseSteps);
+  });
+
+  // 把 overlay 旋轉，讓「上方」對準平面圖的朝向
+  overlay.style.transform = `rotate(${_fpRotDeg}deg)`;
+
+  const DIR_ROLE_SHORT = {
+    '北':'坐鎮','西南':'文昌','東':'領旗','東南':'傳令',
+    '中宮':'廟堂','西北':'庫房','西':'靠山','東北':'祿馬','南':'指揮'
+  };
+
+  // 取得羅盤上「上方」對應的方位名稱（用於標示箭頭）
+  const DEG_DIR_NAME = {0:'北',45:'東北',90:'東',135:'東南',180:'南',225:'西南',270:'西',315:'西北'};
+  const snapDeg = Math.round(_fpRotDeg/45)*45 % 360;
+  const upDirName = DEG_DIR_NAME[snapDeg] || (_fpRotDeg+'°');
+
+  // 產生格子
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const dir = screenGrid[r][c];
+      const cell = document.createElement('div');
+      cell.className = 'fp-cell';
+
+      let tagClass = 'fp-neutral', tagText = '';
+      if (dir === pos.吉)       { tagClass = 'fp-ji';    tagText = '吉位'; }
+      else if (dir === pos.財)  { tagClass = 'fp-cai';   tagText = '財位'; }
+      else if (dir === pos.兇)  { tagClass = 'fp-xiong'; tagText = '兇位'; }
+      else if (dir === pos.忌)  { tagClass = 'fp-ji2';   tagText = '忌位'; }
+      cell.classList.add(tagClass);
+
+      // 文字反向旋轉，讓標籤永遠正立
+      const counterRot = `transform:rotate(${-_fpRotDeg}deg);`;
+      const upArrow = (r===0 && c===1)
+        ? `<div style="font-size:0.58rem;color:rgba(255,255,255,0.5);${counterRot}">↑ ${upDirName}</div>`
+        : '';
+      cell.innerHTML = `
+        ${upArrow}
+        <div class="fp-dir-label" style="${counterRot}">${dir}</div>
+        <div class="fp-role-label" style="${counterRot}">${DIR_ROLE_SHORT[dir]||dir}</div>
+        ${tagText ? `<div class="fp-tag-label" style="${counterRot}">${tagText}</div>` : ''}
+      `;
+      overlay.appendChild(cell);
+    }
+  }
+}
+
+function openDiagramModal(svg) {
+  if (!svg) return;
+  document.getElementById('svg-modal-content').innerHTML = svg.outerHTML;
+  document.getElementById('svg-modal').classList.add('open');
+}
+function closeDiagramModal() {
+  document.getElementById('svg-modal').classList.remove('open');
+}
+
+function selectDir(btn) {
+  document.querySelectorAll('.dir-btn:not(.disabled)').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const info = ZX_DATA[btn.dataset.dir];
+  if (!info) return;
+  document.getElementById('zx_title').textContent = `${btn.dataset.dir}門・${info.name}`;
+  document.getElementById('zx_sub').textContent = `類型：${info.type}`;
+  document.getElementById('zx_desc').textContent = info.desc;
+  document.getElementById('zx_result').classList.add('show');
+}
+</script>
+</body>
+</html>

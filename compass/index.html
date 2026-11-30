@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1117">
+<title>九宮環境氣象學羅盤</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --bg:#0e1117; --bg2:#161b27; --bg3:#1e2535;
+  --accent:#6366f1; --accent2:#818cf8; --accent-dim:rgba(99,102,241,0.15);
+  --text:#e2e8f0; --text2:#8892a4;
+  --green:#10b981; --blue:#38bdf8; --purple:#a78bfa;
+  --amber:#f59e0b; --red:#f87171; --border:#2a3347;
+  --gold:#fbbf24; --gold-dim:rgba(251,191,36,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;}
+html,body{width:100%;height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC','微軟正黑體',sans-serif;
+  display:flex;flex-direction:column;align-items:center;}
+
+/* Top bar */
+.top-bar{width:100%;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;z-index:10;}
+.top-bar h1{font-size:.92rem;font-weight:700;letter-spacing:2px;}
+.top-bar h1 span{color:var(--accent2);}
+.top-bar .person-badge{font-size:.78rem;color:var(--gold);background:var(--gold-dim);
+  padding:3px 10px;border-radius:20px;cursor:pointer;}
+
+/* Compass area */
+.compass-area{flex:1;display:flex;align-items:center;justify-content:center;
+  position:relative;width:100%;overflow:hidden;}
+
+/* The rotating compass disc */
+.compass-disc{position:relative;transition:transform 0.15s ease-out;}
+
+/* Center fixed pointer (red triangle) */
+.center-pointer{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:20;pointer-events:none;}
+
+/* Degree readout */
+.deg-readout{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:15;
+  text-align:center;pointer-events:none;}
+.deg-readout .deg-num{font-size:2.2rem;font-weight:800;color:var(--text);
+  text-shadow:0 2px 12px rgba(0,0,0,0.7);}
+.deg-readout .deg-dir{font-size:.9rem;color:var(--gold);margin-top:2px;
+  text-shadow:0 1px 6px rgba(0,0,0,0.7);}
+
+/* Bottom info panel */
+.info-panel{width:100%;flex-shrink:0;background:var(--bg2);border-top:1px solid var(--border);
+  padding:12px 16px;max-height:35vh;overflow-y:auto;}
+.info-row{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;align-items:center;}
+.info-tag{font-size:.92rem;padding:4px 12px;border-radius:6px;font-weight:600;}
+.info-tag.ji{background:rgba(251,191,36,0.18);color:#fbbf24;}
+.info-tag.cai{background:rgba(16,185,129,0.18);color:#10b981;}
+.info-tag.xiong{background:rgba(248,113,113,0.18);color:#f87171;}
+.info-tag.ji2{background:rgba(167,139,250,0.18);color:#a78bfa;}
+.info-title{font-size:1.05rem;font-weight:700;color:var(--text);}
+.info-sub{font-size:.92rem;color:var(--text2);line-height:1.5;}
+.gate-name{font-size:1rem;color:var(--gold);font-weight:600;}
+
+/* Person modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;
+  align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:14px;
+  padding:20px;width:90%;max-width:360px;}
+.modal-box h3{font-size:.95rem;margin-bottom:12px;color:var(--text);}
+.modal-btn{display:block;width:100%;padding:11px;margin-bottom:8px;background:var(--bg3);
+  border:1.5px solid var(--border);border-radius:9px;color:var(--text);font-size:.88rem;
+  cursor:pointer;text-align:left;}
+.modal-btn:hover,.modal-btn.active{border-color:var(--accent);background:var(--accent-dim);}
+.modal-btn .sub{font-size:.72rem;color:var(--text2);}
+
+/* Calibration */
+.cal-bar{width:100%;padding:6px 14px;background:var(--bg3);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;flex-shrink:0;z-index:10;}
+.cal-bar button{padding:5px 12px;border-radius:7px;border:1px solid var(--border);
+  background:var(--bg2);color:var(--text);font-size:.78rem;cursor:pointer;}
+.cal-bar button:hover{border-color:var(--accent);}
+.cal-bar .status{font-size:.72rem;color:var(--text2);flex:1;}
+.cal-bar .lock-btn{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+
+/* Mode tabs */
+.mode-tabs{display:flex;gap:0;width:100%;flex-shrink:0;z-index:10;}
+.mode-tab{flex:1;padding:9px 0;text-align:center;font-size:.82rem;font-weight:600;cursor:pointer;
+  border:none;border-bottom:2px solid transparent;background:var(--bg2);color:var(--text2);
+  transition:all 0.2s;}
+.mode-tab.active{color:var(--gold);border-bottom-color:var(--gold);background:var(--bg3);}
+
+/* AR view */
+.ar-view{display:none;position:relative;flex:1;width:100%;overflow:hidden;background:#000;}
+.ar-view video{width:100%;height:100%;object-fit:cover;}
+.ar-overlay{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;}
+
+/* AR HUD top */
+.ar-hud-top{padding:10px 16px;display:flex;justify-content:center;align-items:center;gap:8px;
+  background:linear-gradient(180deg,rgba(0,0,0,0.6) 0%,transparent 100%);}
+.ar-hud-top .ar-deg{font-size:1.6rem;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.8);}
+.ar-hud-top .ar-dir{font-size:.9rem;color:var(--gold);font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,0.8);}
+
+/* AR direction labels */
+.ar-dirs{flex:1;position:relative;overflow:hidden;}
+.ar-dir-label{position:absolute;top:50%;text-align:center;
+  text-shadow:0 2px 12px rgba(0,0,0,1),0 0 20px rgba(0,0,0,0.8);pointer-events:none;
+  will-change:left,transform,opacity;
+  transition:left 0.12s linear, transform 0.12s linear, opacity 0.12s linear;}
+.ar-dir-label .dir-name{font-size:1.8rem;font-weight:900;color:#fff;letter-spacing:2px;}
+.ar-dir-label .dir-gate{font-size:1rem;color:var(--gold);margin-top:4px;font-weight:600;}
+.ar-dir-label .dir-tag{display:inline-block;margin-top:6px;padding:6px 16px;border-radius:8px;
+  font-size:1.1rem;font-weight:800;letter-spacing:1px;}
+.ar-dir-label .dir-tag.ji{background:rgba(251,191,36,0.5);color:#fbbf24;border:1px solid rgba(251,191,36,0.6);}
+.ar-dir-label .dir-tag.cai{background:rgba(16,185,129,0.5);color:#10b981;border:1px solid rgba(16,185,129,0.6);}
+.ar-dir-label .dir-tag.xiong{background:rgba(248,113,113,0.5);color:#f87171;border:1px solid rgba(248,113,113,0.6);}
+.ar-dir-label .dir-tag.ji2{background:rgba(167,139,250,0.5);color:#a78bfa;border:1px solid rgba(167,139,250,0.6);}
+.ar-dir-label .dir-role{font-size:.85rem;color:rgba(255,255,255,0.7);margin-top:4px;}
+.ar-dir-label .dir-advice{font-size:.85rem;color:rgba(255,255,255,0.6);margin-top:3px;max-width:140px;line-height:1.3;}
+
+/* AR bottom panel */
+.ar-hud-bottom{padding:14px 18px;
+  background:linear-gradient(0deg,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.5) 70%,transparent 100%);min-height:80px;}
+.ar-hud-bottom .gate-info{font-size:1.1rem;color:var(--gold);font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,0.8);}
+.ar-hud-bottom .gate-type{font-size:.92rem;color:rgba(255,255,255,0.7);margin-top:2px;}
+.ar-hud-bottom .gate-advice{font-size:1rem;color:rgba(255,255,255,0.9);margin-top:6px;line-height:1.5;font-weight:600;}
+.ar-hud-bottom .gate-door{font-size:.92rem;color:var(--accent2);margin-top:6px;}
+
+/* AR door selector */
+.ar-door-bar{width:100%;padding:8px 14px;background:var(--bg2);border-top:1px solid var(--border);
+  flex-shrink:0;display:none;}
+.ar-door-bar label{font-size:.85rem;color:var(--text2);margin-bottom:6px;display:block;}
+.ar-door-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.ar-door-btn{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);
+  background:var(--bg3);color:var(--text);font-size:.85rem;cursor:pointer;font-weight:600;}
+.ar-door-btn.active{border-color:var(--gold);background:var(--gold-dim);color:var(--gold);}
+
+/* Crosshair */
+.ar-crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;}
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="top-bar">
+  <h1>🧭 九宮<span>羅盤</span></h1>
+  <div class="person-badge" onclick="openPersonModal()">
+    <span id="top-person">未選擇對象</span> ▾
+  </div>
+</div>
+
+<!-- Mode tabs -->
+<div class="mode-tabs">
+  <button class="mode-tab active" id="tab-compass" onclick="switchMode('compass')">🧭 羅盤模式</button>
+  <button class="mode-tab" id="tab-ar" onclick="switchMode('ar')">📸 AR 實景</button>
+</div>
+
+<!-- ====== COMPASS MODE ====== -->
+<div id="mode-compass" style="display:flex;flex-direction:column;flex:1;width:100%;overflow:hidden;">
+  <!-- Calibration bar -->
+  <div class="cal-bar">
+    <button onclick="startCompass()">📡 偵測方位</button>
+    <button onclick="lockCompass()" class="lock-btn" id="lock-btn" style="display:none;">🔒 鎖定</button>
+    <button onclick="unlockCompass()" id="unlock-btn" style="display:none;">🔓 解鎖</button>
+    <div class="status" id="cal-status">點擊「偵測方位」啟動指南針</div>
+  </div>
+
+  <!-- Degree readout -->
+  <div class="deg-readout">
+    <div class="deg-num" id="deg-num">—</div>
+    <div class="deg-dir" id="deg-dir">等待偵測</div>
+  </div>
+
+  <!-- Compass area -->
+  <div class="compass-area" id="compass-area">
+    <div class="center-pointer">
+      <svg width="28" height="28" viewBox="0 0 28 28">
+        <polygon points="14,0 8,28 14,22 20,28" fill="#f87171" stroke="#fff" stroke-width="1" opacity="0.9"/>
+      </svg>
+    </div>
+    <canvas id="compass-canvas"></canvas>
+  </div>
+
+  <!-- Bottom info panel -->
+  <div class="info-panel" id="info-panel">
+    <div style="text-align:center;color:var(--text2);font-size:.82rem;padding:8px;">
+      啟動指南針後，指向任何方位即時顯示九宮分析
+    </div>
+  </div>
+</div>
+
+<!-- ====== AR MODE ====== -->
+<div class="ar-view" id="mode-ar">
+  <video id="ar-video" autoplay playsinline muted></video>
+  <div class="ar-overlay">
+    <!-- Top HUD -->
+    <div class="ar-hud-top">
+      <div class="ar-deg" id="ar-deg">—</div>
+      <div class="ar-dir" id="ar-dir-name">—</div>
+    </div>
+    <!-- Direction labels floating in 3D space -->
+    <div class="ar-dirs" id="ar-dirs"></div>
+    <!-- Crosshair -->
+    <div class="ar-crosshair">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+        <line x1="20" y1="0" x2="20" y2="12" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+        <line x1="20" y1="28" x2="20" y2="40" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+        <line x1="0" y1="20" x2="12" y2="20" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+        <line x1="28" y1="20" x2="40" y2="20" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+        <circle cx="20" cy="20" r="3" fill="rgba(248,113,113,0.8)"/>
+      </svg>
+    </div>
+    <!-- Bottom HUD -->
+    <div class="ar-hud-bottom" id="ar-hud-bottom">
+      <div class="gate-info" id="ar-gate-name">📱 按上方 AR 實景 啟動相機</div>
+      <div class="gate-type" id="ar-gate-type"></div>
+      <div class="gate-advice" id="ar-gate-advice"></div>
+      <div class="gate-door" id="ar-gate-door"></div>
+    </div>
+  </div>
+  <!-- Door selector -->
+  <div class="ar-door-bar" id="ar-door-bar">
+    <label>🚪 開門方向分析（點擊選擇）</label>
+    <div class="ar-door-btns">
+      <button class="ar-door-btn" onclick="setARDoor('北',this)">北</button>
+      <button class="ar-door-btn" onclick="setARDoor('東北',this)">東北</button>
+      <button class="ar-door-btn" onclick="setARDoor('東',this)">東</button>
+      <button class="ar-door-btn" onclick="setARDoor('東南',this)">東南</button>
+      <button class="ar-door-btn" onclick="setARDoor('南',this)">南</button>
+      <button class="ar-door-btn" onclick="setARDoor('西南',this)">西南</button>
+      <button class="ar-door-btn" onclick="setARDoor('西',this)">西</button>
+      <button class="ar-door-btn" onclick="setARDoor('西北',this)">西北</button>
+    </div>
+    <div id="ar-door-result" style="margin-top:8px;font-size:.95rem;color:var(--text);line-height:1.6;"></div>
+  </div>
+</div>
+
+<!-- Person select modal -->
+<div class="modal-overlay" id="person-modal">
+  <div class="modal-box">
+    <h3>👤 選擇分析對象</h3>
+    <div id="person-list"></div>
+    <button class="modal-btn" onclick="closePersonModal()" style="text-align:center;color:var(--text2);margin-top:4px;">
+      取消
+    </button>
+  </div>
+</div>
+
+<script>
+// ===== 九宮數據 =====
+const NUM_TO_DIR={1:'北',2:'西南',3:'東',4:'東南',5:'中宮',6:'西北',7:'西',8:'東北',9:'南'};
+const DIR_ROLE={'北':'坐鎮・帝','西南':'文昌・相','東':'領旗・將','東南':'傳令・衛',
+  '中宮':'廟堂・廟','西北':'庫房・侯','西':'靠山・世','東北':'祿馬・帥','南':'指揮・王'};
+
+const PERSONAL_POS={
+  1:{吉:'北',財:'南',兇:'東南',忌:'中宮'},
+  2:{吉:'西南',財:'北',兇:'中宮',忌:'西北'},
+  3:{吉:'東',財:'西南',兇:'西北',忌:'西'},
+  4:{吉:'東南',財:'東',兇:'西',忌:'東北'},
+  5:{吉:'中宮',財:'東南',兇:'東北',忌:'南'},
+  6:{吉:'西北',財:'中宮',兇:'南',忌:'北'},
+  7:{吉:'西',財:'西北',兇:'北',忌:'西南'},
+  8:{吉:'東北',財:'西',兇:'西南',忌:'東'},
+  9:{吉:'南',財:'東北',兇:'東',忌:'東南'}
+};
+
+const ZX_DATA={
+  '北':{name:'獨裁門・稱霸門',type:'將門',short:'獨裁稱霸'},
+  '西南':{name:'無助門・外求門',type:'外門',short:'無助外求'},
+  '東':{name:'缺將門・獨步門',type:'虎門',short:'缺將獨步'},
+  '東南':{name:'不守門・迎賓門',type:'兵門',short:'不守迎賓'},
+  '西北':{name:'丟官門・修道門',type:'休門',short:'丟官修道'},
+  '西':{name:'勤勞門・再起門',type:'龍門',short:'勤勞再起'},
+  '東北':{name:'虛空門・遠征門',type:'空門',short:'虛空遠征'},
+  '南':{name:'號令門・進貢門',type:'天門',short:'號令進貢'}
+};
+
+// 方位角度範圍（中心角度）
+const DIR_ANGLES=[
+  {dir:'北',  center:0,   from:337.5,to:22.5},
+  {dir:'東北',center:45,  from:22.5, to:67.5},
+  {dir:'東',  center:90,  from:67.5, to:112.5},
+  {dir:'東南',center:135, from:112.5,to:157.5},
+  {dir:'南',  center:180, from:157.5,to:202.5},
+  {dir:'西南',center:225, from:202.5,to:247.5},
+  {dir:'西',  center:270, from:247.5,to:292.5},
+  {dir:'西北',center:315, from:292.5,to:337.5}
+];
+
+// 九宮數字對應角度位置（羅盤上的位置）
+const GONG_ANGLE={
+  7:0, 1:45, 5:90, 8:135, 9:180, 2:225, 3:270, 6:315
+};
+// 中宮(4)在中心
+
+function degToDir(deg) {
+  deg = ((deg%360)+360)%360;
+  for (const d of DIR_ANGLES) {
+    if (d.dir==='北') { if (deg>=337.5||deg<22.5) return d; }
+    else { if (deg>=d.from&&deg<d.to) return d; }
+  }
+  return DIR_ANGLES[0];
+}
+
+// ===== 狀態 =====
+let currentDeg = 0;
+let isLocked = false;
+let compassActive = false;
+let currentPerson = null; // {name, zong, ...}
+let canvasSize = 0;
+
+// ===== Canvas 繪製羅盤 =====
+const canvas = document.getElementById('compass-canvas');
+const ctx = canvas.getContext('2d');
+
+function initCanvas() {
+  const area = document.getElementById('compass-area');
+  const sz = Math.min(area.clientWidth, area.clientHeight) - 20;
+  canvasSize = sz;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = sz * dpr;
+  canvas.height = sz * dpr;
+  canvas.style.width = sz + 'px';
+  canvas.style.height = sz + 'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawCompass(0);
+}
+
+function drawCompass(heading) {
+  const sz = canvasSize;
+  const cx = sz/2, cy = sz/2;
+  const R = sz/2 - 4;
+  const hRad = heading * Math.PI / 180; // heading in radians
+
+  ctx.clearRect(0,0,sz,sz);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-hRad); // rotate entire disc
+
+  // Helper: draw upright text at (x,y) — counter-rotates to cancel disc rotation
+  function uprightText(text, x, y, font, fillStyle, align, baseline) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(hRad); // cancel the disc rotation
+    ctx.fillStyle = fillStyle;
+    ctx.font = font;
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = baseline || 'middle';
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
+  // Ring radii
+  const r1 = R;
+  const r2 = R * 0.88;
+  const r3 = R * 0.74;
+  const r4 = R * 0.58;
+  const r5 = R * 0.42;
+  const r6 = R * 0.26;
+
+  const DIRS_ORDER = ['北','東北','東','東南','南','西南','西','西北'];
+  const GONG_NUM_AT_DIR = {北:7,東北:1,東:5,東南:8,南:9,西南:2,西:3,西北:6};
+
+  // ── Outer ring: degree markings ──
+  ctx.beginPath(); ctx.arc(0,0,r1,0,Math.PI*2);
+  ctx.fillStyle='#1a2133'; ctx.fill();
+  ctx.strokeStyle='#3a4a66'; ctx.lineWidth=1.5; ctx.stroke();
+
+  for (let d=0;d<360;d++) {
+    const ang=(d-90)*Math.PI/180;
+    const isMajor=d%45===0, isMid=d%15===0;
+    const inner=isMajor?r2+2:(isMid?r1-8:r1-4);
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(ang)*r1, Math.sin(ang)*r1);
+    ctx.lineTo(Math.cos(ang)*inner, Math.sin(ang)*inner);
+    ctx.strokeStyle=isMajor?'#fbbf24':(isMid?'#6b7280':'#374151');
+    ctx.lineWidth=isMajor?2:1;
+    ctx.stroke();
+  }
+
+  // Direction labels (upright)
+  const degLabels=[[0,'北','#f87171'],[45,'東北','#e2e8f0'],[90,'東','#e2e8f0'],[135,'東南','#e2e8f0'],
+    [180,'南','#f87171'],[225,'西南','#e2e8f0'],[270,'西','#e2e8f0'],[315,'西北','#e2e8f0']];
+  degLabels.forEach(([d,label,color])=>{
+    const ang=(d-90)*Math.PI/180;
+    const lr=(r1+r2)/2;
+    uprightText(label, Math.cos(ang)*lr, Math.sin(ang)*lr, 'bold '+(sz*0.045)+'px sans-serif', color);
+  });
+
+  // ── Ring 2 boundary ──
+  ctx.beginPath(); ctx.arc(0,0,r2,0,Math.PI*2);
+  ctx.strokeStyle='#3a4a66'; ctx.lineWidth=1; ctx.stroke();
+
+  // ── Ring 2→3: 門名 ring ──
+  const SECT_COLORS=['#1a2844','#1e2535','#1a2844','#1e2535','#1a2844','#1e2535','#1a2844','#1e2535'];
+  DIRS_ORDER.forEach((dir,i)=>{
+    const startA=((i*45-22.5)-90)*Math.PI/180;
+    const endA=((i*45+22.5)-90)*Math.PI/180;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,r2,startA,endA); ctx.closePath();
+    ctx.fillStyle=SECT_COLORS[i]; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(startA)*r3, Math.sin(startA)*r3);
+    ctx.lineTo(Math.cos(startA)*r2, Math.sin(startA)*r2);
+    ctx.strokeStyle='#3a4a66'; ctx.lineWidth=1; ctx.stroke();
+  });
+  ctx.beginPath(); ctx.arc(0,0,r3,0,Math.PI*2);
+  ctx.strokeStyle='#3a4a66'; ctx.lineWidth=1; ctx.stroke();
+
+  // Gate names + numbers (upright)
+  DIRS_ORDER.forEach((dir,i)=>{
+    const ang=(i*45-90)*Math.PI/180;
+    const lr=(r2+r3)/2;
+    const gNum=GONG_NUM_AT_DIR[dir];
+    const gate=ZX_DATA[dir];
+    const x=Math.cos(ang)*lr, y=Math.sin(ang)*lr;
+    uprightText(gate.short, x, y-sz*0.018, 'bold '+(sz*0.036)+'px sans-serif', '#fbbf24');
+    uprightText(String(gNum), x, y+sz*0.018, 'bold '+(sz*0.044)+'px sans-serif', '#818cf8');
+  });
+
+  // ── Ring 3→4: 吉財兇忌 ──
+  ctx.beginPath(); ctx.arc(0,0,r4,0,Math.PI*2);
+  ctx.fillStyle='#111827'; ctx.fill();
+  ctx.strokeStyle='#3a4a66'; ctx.lineWidth=1; ctx.stroke();
+
+  DIRS_ORDER.forEach((dir,i)=>{
+    const startA=((i*45-22.5)-90)*Math.PI/180;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(startA)*r3, Math.sin(startA)*r3);
+    ctx.lineTo(Math.cos(startA)*r4, Math.sin(startA)*r4);
+    ctx.strokeStyle='#2a3347'; ctx.lineWidth=1; ctx.stroke();
+  });
+
+  if (currentPerson && currentPerson.zong) {
+    const ming=calcSumDigit(currentPerson.zong);
+    const pos=PERSONAL_POS[ming];
+    if (pos) {
+      const TAG_STYLE={
+        吉:{bg:'rgba(251,191,36,0.25)',color:'#fbbf24',text:'吉'},
+        財:{bg:'rgba(16,185,129,0.25)',color:'#10b981',text:'財'},
+        兇:{bg:'rgba(248,113,113,0.25)',color:'#f87171',text:'兇'},
+        忌:{bg:'rgba(167,139,250,0.25)',color:'#a78bfa',text:'忌'}
+      };
+      Object.entries(pos).forEach(([type,dir])=>{
+        if (dir==='中宮') return;
+        const idx=DIRS_ORDER.indexOf(dir); if(idx<0) return;
+        const ang=(idx*45-90)*Math.PI/180;
+        const lr=(r3+r4)/2;
+        const st=TAG_STYLE[type];
+        const startA=((idx*45-22.5)-90)*Math.PI/180;
+        const endA=((idx*45+22.5)-90)*Math.PI/180;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(startA)*r4,Math.sin(startA)*r4);
+        ctx.arc(0,0,r3,startA,endA);
+        ctx.arc(0,0,r4,endA,startA,true);
+        ctx.closePath(); ctx.fillStyle=st.bg; ctx.fill();
+        uprightText(st.text+'位', Math.cos(ang)*lr, Math.sin(ang)*lr, 'bold '+(sz*0.048)+'px sans-serif', st.color);
+      });
+      Object.entries(pos).forEach(([type,dir])=>{
+        if (dir!=='中宮') return;
+        const st=TAG_STYLE[type];
+        uprightText('中宮'+st.text, 0, r4+sz*0.014, 'bold '+(sz*0.032)+'px sans-serif', st.color);
+      });
+    }
+  } else {
+    DIRS_ORDER.forEach((dir,i)=>{
+      const ang=(i*45-90)*Math.PI/180;
+      const lr=(r3+r4)/2;
+      const role=DIR_ROLE[dir]||'';
+      uprightText(role.split('・')[0], Math.cos(ang)*lr, Math.sin(ang)*lr, (sz*0.034)+'px sans-serif', '#6b7280');
+    });
+  }
+
+  // ── Ring 4→5: 角色 ring ──
+  ctx.beginPath(); ctx.arc(0,0,r5,0,Math.PI*2);
+  ctx.fillStyle='#0e1520'; ctx.fill();
+  ctx.strokeStyle='#2a3347'; ctx.lineWidth=1; ctx.stroke();
+
+  DIRS_ORDER.forEach((dir,i)=>{
+    const ang=(i*45-90)*Math.PI/180;
+    const lr=(r4+r5)/2;
+    const role=DIR_ROLE[dir]||'';
+    const parts=role.split('・');
+    const x=Math.cos(ang)*lr, y=Math.sin(ang)*lr;
+    uprightText(parts[0]||'', x, y-sz*0.012, (sz*0.030)+'px sans-serif', '#94a3b8');
+    uprightText(parts[1]||'', x, y+sz*0.012, (sz*0.024)+'px sans-serif', '#6b7280');
+    const startA=((i*45-22.5)-90)*Math.PI/180;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(startA)*r4, Math.sin(startA)*r4);
+    ctx.lineTo(Math.cos(startA)*r5, Math.sin(startA)*r5);
+    ctx.strokeStyle='#1e2535'; ctx.lineWidth=1; ctx.stroke();
+  });
+
+  // ── Center circle ──
+  ctx.beginPath(); ctx.arc(0,0,r6,0,Math.PI*2);
+  ctx.fillStyle='#111827'; ctx.fill();
+  ctx.strokeStyle='#3a4a66'; ctx.lineWidth=1.5; ctx.stroke();
+
+  // North triangle
+  ctx.beginPath();
+  ctx.moveTo(0,-r6+4); ctx.lineTo(-6,-r6+16); ctx.lineTo(6,-r6+16);
+  ctx.closePath(); ctx.fillStyle='#f87171'; ctx.fill();
+
+  uprightText('中宮', 0, -sz*0.008, 'bold '+(sz*0.030)+'px sans-serif', '#94a3b8');
+  if (currentPerson) {
+    uprightText('命宮 '+calcSumDigit(currentPerson.zong), 0, sz*0.022, (sz*0.026)+'px sans-serif', '#818cf8');
+  }
+
+  ctx.restore();
+}
+
+function calcSumDigit(n) {
+  let s = parseInt(n);
+  while (s > 9) { s = String(s).split('').reduce((a,b)=>a+parseInt(b),0); }
+  return s || 9;
+}
+
+// ===== 指南針 =====
+let _compassHandler = null;
+let _compassHandlerRel = null;
+let _hasAbsolute = false;
+let _readings = [];
+
+// 圓周平均：把角度轉成向量平均，正確處理 0°/360° 交界，濾掉雜訊
+function circularMean(arr) {
+  if (!arr.length) return _targetDeg || 0;
+  let sx=0, sy=0;
+  for (const a of arr) {
+    const r = a * Math.PI/180;
+    sx += Math.cos(r); sy += Math.sin(r);
+  }
+  let deg = Math.atan2(sy, sx) * 180/Math.PI;
+  return (deg%360+360)%360;
+}
+
+// rAF 渲染迴圈：感應器更新 _targetDeg，迴圈讓 _dispDeg 平滑追上
+let _targetDeg = null;   // 感應器最新目標角度
+let _dispDeg = 0;        // 目前顯示角度（平滑後）
+let _rafId = null;
+
+function startRenderLoop() {
+  if (_rafId !== null) return; // 已在運行
+  const tick = () => {
+    if (_targetDeg === null || isLocked) { _rafId = null; return; }
+    // 計算最短路徑差值（處理 0°/360° 交界）
+    let diff = _targetDeg - _dispDeg;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+
+    // 死區：差距極小就視為已到位，避免雜訊抖動
+    if (Math.abs(diff) < 0.4) {
+      _rafId = null; // 停下來省電，等下一筆感應器資料再喚醒
+      return;
+    }
+
+    // 緩動：每幀走 12% 的距離 → 平滑追上
+    _dispDeg = ((_dispDeg + diff * 0.12) % 360 + 360) % 360;
+    currentDeg = Math.round(_dispDeg);
+    updateDisplay(_dispDeg);
+    _rafId = requestAnimationFrame(tick);
+  };
+  _rafId = requestAnimationFrame(tick);
+}
+
+function startCompass() {
+  if (compassActive && !isLocked) return;
+  isLocked = false;
+  document.getElementById('lock-btn').style.display = 'inline-block';
+  document.getElementById('unlock-btn').style.display = 'none';
+
+  // iOS permission
+  if (typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function') {
+    DeviceOrientationEvent.requestPermission().then(p=>{
+      if (p==='granted') _bindCompass();
+      else document.getElementById('cal-status').textContent = '❌ 感應器權限被拒絕';
+    }).catch(()=>{ document.getElementById('cal-status').textContent='❌ 無法取得權限'; });
+  } else if (window.DeviceOrientationEvent) {
+    _bindCompass();
+  } else {
+    document.getElementById('cal-status').textContent='⚠️ 此裝置不支援指南針，可用手動模式';
+    enableManualMode();
+  }
+}
+
+function _bindCompass() {
+  compassActive = true;
+  _readings = [];
+  document.getElementById('cal-status').textContent = '📡 偵測中…請保持水平';
+
+  if (_compassHandler) {
+    window.removeEventListener('deviceorientationabsolute',_compassHandler,true);
+    window.removeEventListener('deviceorientation',_compassHandler,true);
+  }
+  if (_compassHandlerRel) {
+    window.removeEventListener('deviceorientation',_compassHandlerRel,true);
+  }
+
+  _hasAbsolute = false;
+
+  // 共用：收進一筆讀數 → 濾波 → 更新目標
+  function pushReading(deg) {
+    if (isLocked || deg===null || isNaN(deg)) return;
+    _readings.push(deg);
+    if (_readings.length>12) _readings.shift();
+    // 圓周平均：濾掉磁力計尖刺雜訊（處理 0°/360° 交界）
+    _targetDeg = circularMean(_readings);
+    startRenderLoop();
+  }
+
+  // 來源一：deviceorientationabsolute — 一定是絕對方位（指真北），優先採用
+  _compassHandler = function(e) {
+    if (e.alpha==null) return;
+    _hasAbsolute = true;
+    pushReading((360-e.alpha)%360);
+  };
+  // 來源二：deviceorientation — iOS 的 webkitCompassHeading 也是絕對的；
+  //         安卓的 alpha 只在沒有絕對來源時當備援，避免兩來源打架
+  _compassHandlerRel = function(e) {
+    if (e.webkitCompassHeading!=null) {   // iOS：本身就是絕對方位
+      _hasAbsolute = true;
+      pushReading(e.webkitCompassHeading);
+      return;
+    }
+    if (_hasAbsolute) return;             // 安卓：已有絕對來源就忽略相對的
+    if (e.alpha==null) return;
+    pushReading((360-e.alpha)%360);
+  };
+
+  window.addEventListener('deviceorientationabsolute',_compassHandler,true);
+  window.addEventListener('deviceorientation',_compassHandlerRel,true);
+
+  // Fallback: if no events fire in 3s, switch to manual
+  setTimeout(()=>{
+    if (_readings.length===0 && compassActive) {
+      document.getElementById('cal-status').textContent='⚠️ 未偵測到羅盤，使用手動旋轉模式';
+      enableManualMode();
+    }
+  }, 3000);
+}
+
+function lockCompass() {
+  isLocked = true;
+  document.getElementById('lock-btn').style.display = 'none';
+  document.getElementById('unlock-btn').style.display = 'inline-block';
+  document.getElementById('cal-status').textContent = '🔒 已鎖定在 '+currentDeg+'°';
+}
+
+function unlockCompass() {
+  isLocked = false;
+  document.getElementById('lock-btn').style.display = 'inline-block';
+  document.getElementById('unlock-btn').style.display = 'none';
+  document.getElementById('cal-status').textContent = '📡 偵測中…';
+}
+
+// Manual mode (touch drag to rotate)
+let manualMode = false;
+let touchStartAngle = 0;
+let touchStartDeg = 0;
+
+function enableManualMode() {
+  manualMode = true;
+  const area = document.getElementById('compass-area');
+
+  area.addEventListener('touchstart', e=>{
+    const t = e.touches[0];
+    const rect = area.getBoundingClientRect();
+    const dx = t.clientX - (rect.left+rect.width/2);
+    const dy = t.clientY - (rect.top+rect.height/2);
+    touchStartAngle = Math.atan2(dy,dx)*180/Math.PI;
+    touchStartDeg = currentDeg;
+    e.preventDefault();
+  }, {passive:false});
+
+  area.addEventListener('touchmove', e=>{
+    const t = e.touches[0];
+    const rect = area.getBoundingClientRect();
+    const dx = t.clientX - (rect.left+rect.width/2);
+    const dy = t.clientY - (rect.top+rect.height/2);
+    const ang = Math.atan2(dy,dx)*180/Math.PI;
+    const delta = ang - touchStartAngle;
+    currentDeg = ((touchStartDeg - delta)%360+360)%360;
+    updateDisplay(Math.round(currentDeg));
+    e.preventDefault();
+  }, {passive:false});
+
+  // Mouse drag for desktop
+  let mouseDown = false;
+  area.addEventListener('mousedown', e=>{
+    const rect = area.getBoundingClientRect();
+    const dx = e.clientX - (rect.left+rect.width/2);
+    const dy = e.clientY - (rect.top+rect.height/2);
+    touchStartAngle = Math.atan2(dy,dx)*180/Math.PI;
+    touchStartDeg = currentDeg;
+    mouseDown = true;
+  });
+  window.addEventListener('mousemove', e=>{
+    if (!mouseDown) return;
+    const rect = area.getBoundingClientRect();
+    const dx = e.clientX - (rect.left+rect.width/2);
+    const dy = e.clientY - (rect.top+rect.height/2);
+    const ang = Math.atan2(dy,dx)*180/Math.PI;
+    const delta = ang - touchStartAngle;
+    currentDeg = ((touchStartDeg - delta)%360+360)%360;
+    updateDisplay(Math.round(currentDeg));
+  });
+  window.addEventListener('mouseup', ()=>{ mouseDown=false; });
+}
+
+function updateDisplay(deg) {
+  deg = Math.round(((deg%360)+360)%360);
+  document.getElementById('deg-num').textContent = deg + '°';
+  const d = degToDir(deg);
+  document.getElementById('deg-dir').textContent = d.dir;
+
+  if (currentMode === 'compass') {
+    drawCompass(deg);
+    updateInfoPanel(deg, d.dir);
+  }
+  updateAROverlay(deg);
+
+  const spread = _readings.length>=4 ? Math.max(..._readings)-Math.min(..._readings) : 999;
+  if (!manualMode) {
+    document.getElementById('cal-status').textContent = spread<10
+      ? '✅ 信號穩定' : '📡 偵測中…（誤差 '+spread+'°）';
+  }
+}
+
+function updateInfoPanel(deg, dir) {
+  const panel = document.getElementById('info-panel');
+  const gate = ZX_DATA[dir];
+  if (!gate) return;
+
+  let html = '';
+  html += `<div style="margin-bottom:6px;">`;
+  html += `<span style="font-size:.92rem;color:var(--text2);">指向</span> `;
+  html += `<span style="font-size:1.4rem;font-weight:800;color:var(--gold);">${dir}</span> `;
+  html += `<span style="font-size:1rem;color:var(--text2);">${deg}°</span>`;
+  html += `</div>`;
+
+  html += `<div class="gate-name">🚪 ${gate.name}</div>`;
+  html += `<div style="font-size:.92rem;color:var(--text2);margin-bottom:6px;">類型：${gate.type}</div>`;
+
+  if (currentPerson && currentPerson.zong) {
+    const ming = calcSumDigit(currentPerson.zong);
+    const pos = PERSONAL_POS[ming];
+    if (pos) {
+      let posType = '—';
+      if (dir===pos.吉) posType = '<span class="info-tag ji">吉位</span> 命宮位置，坐這裡最旺';
+      else if (dir===pos.財) posType = '<span class="info-tag cai">財位</span> 財運位置，可供財神';
+      else if (dir===pos.兇) posType = '<span class="info-tag xiong">兇位</span> 忌坐辦公，廁所無妨';
+      else if (dir===pos.忌) posType = '<span class="info-tag ji2">忌位</span> 不宜睡此方位';
+      html += `<div style="margin-top:8px;font-size:1rem;">${posType}</div>`;
+    }
+  } else {
+    html += `<div style="margin-top:8px;font-size:.95rem;color:var(--text2);">👆 點右上角選擇分析對象，即時顯示吉財兇忌</div>`;
+  }
+
+  panel.innerHTML = html;
+}
+
+// ===== 人物選擇 =====
+function loadPersons() {
+  const persons = [];
+  try {
+    const rawA = localStorage.getItem('jb_profile');
+    if (rawA) persons.push(JSON.parse(rawA));
+  } catch(e){}
+  try {
+    const rawB = localStorage.getItem('jb_profile_b');
+    if (rawB) persons.push(JSON.parse(rawB));
+  } catch(e){}
+  return persons;
+}
+
+function openPersonModal() {
+  const persons = loadPersons();
+  const list = document.getElementById('person-list');
+  if (persons.length===0) {
+    list.innerHTML = '<div style="color:var(--text2);font-size:.82rem;padding:12px;">⚠️ 尚未計算任何人的命格<br>請先到<a href="../" style="color:var(--accent2);">九宮姓名學工具</a>計算後再回來</div>';
+  } else {
+    list.innerHTML = persons.map((p,i)=>`
+      <button class="modal-btn ${currentPerson&&currentPerson.name===p.name?'active':''}"
+        onclick="selectPerson(${i})">
+        <strong>${p.name}</strong> — 命宮 ${calcSumDigit(p.zong)}
+        <div class="sub">${p.flowStage?'流年：'+p.flowStage+'・'+p.flowMod:''}</div>
+      </button>
+    `).join('');
+  }
+  document.getElementById('person-modal').classList.add('open');
+}
+
+function closePersonModal() {
+  document.getElementById('person-modal').classList.remove('open');
+}
+
+function selectPerson(idx) {
+  const persons = loadPersons();
+  currentPerson = persons[idx]||null;
+  if (currentPerson) {
+    document.getElementById('top-person').textContent = currentPerson.name+'・命宮'+calcSumDigit(currentPerson.zong);
+  }
+  closePersonModal();
+  updateDisplay(currentDeg);
+  if (currentMode==='compass') drawCompass(currentDeg);
+}
+
+// ===== Mode Switch =====
+let currentMode = 'compass';
+let arStream = null;
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('tab-compass').classList.toggle('active', mode==='compass');
+  document.getElementById('tab-ar').classList.toggle('active', mode==='ar');
+  document.getElementById('mode-compass').style.display = mode==='compass' ? '' : 'none';
+  document.getElementById('mode-ar').style.display = mode==='ar' ? 'flex' : 'none';
+
+  if (mode==='ar') {
+    startAR();
+  } else {
+    stopAR();
+    initCanvas();
+    drawCompass(currentDeg);
+  }
+}
+
+// ===== AR Mode =====
+const AR_ADVICE = {
+  吉:'命宮位置，坐這裡發揮最強',
+  財:'財運位置，可供奉財神',
+  兇:'忌坐辦公，廁所無妨',
+  忌:'不宜在此方位睡覺'
+};
+
+async function startAR() {
+  const video = document.getElementById('ar-video');
+  if (arStream) return; // already running
+
+  try {
+    arStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width:{ideal:1280}, height:{ideal:720} },
+      audio: false
+    });
+    video.srcObject = arStream;
+    video.play();
+
+    // Start compass if not already
+    if (!compassActive) startCompass();
+
+  } catch(err) {
+    document.getElementById('ar-gate-name').textContent = '❌ 無法開啟相機：' + (err.message||err);
+  }
+}
+
+function stopAR() {
+  if (arStream) {
+    arStream.getTracks().forEach(t=>t.stop());
+    arStream = null;
+  }
+  const video = document.getElementById('ar-video');
+  video.srcObject = null;
+}
+
+let arDoorDir = null;
+
+function setARDoor(dir, btn) {
+  // Toggle selection
+  document.querySelectorAll('.ar-door-btn').forEach(b=>b.classList.remove('active'));
+  if (arDoorDir === dir) {
+    arDoorDir = null;
+    document.getElementById('ar-door-result').innerHTML = '';
+    return;
+  }
+  arDoorDir = dir;
+  btn.classList.add('active');
+
+  const gate = ZX_DATA[dir];
+  if (!gate) return;
+
+  let html = `<div style="background:var(--bg3);border-radius:10px;padding:10px 14px;">`;
+  html += `<div style="font-size:1.1rem;font-weight:700;color:var(--gold);margin-bottom:4px;">🚪 ${dir}開門 — ${gate.name}</div>`;
+  html += `<div style="font-size:.95rem;color:var(--text2);margin-bottom:6px;">門型：${gate.type}</div>`;
+
+  if (currentPerson && currentPerson.zong) {
+    const ming = calcSumDigit(currentPerson.zong);
+    const pos = PERSONAL_POS[ming];
+    if (pos) {
+      let posTag = '';
+      if (dir===pos.吉) posTag = '⭐ 吉位 — ' + AR_ADVICE.吉;
+      else if (dir===pos.財) posTag = '💰 財位 — ' + AR_ADVICE.財;
+      else if (dir===pos.兇) posTag = '⚠️ 兇位 — ' + AR_ADVICE.兇;
+      else if (dir===pos.忌) posTag = '🚫 忌位 — ' + AR_ADVICE.忌;
+      if (posTag) html += `<div style="font-size:1rem;margin-top:4px;">${posTag}</div>`;
+    }
+  }
+  html += `</div>`;
+  document.getElementById('ar-door-result').innerHTML = html;
+}
+
+function updateAROverlay(deg) {
+  if (currentMode !== 'ar') return;
+
+  deg = Math.round(((deg%360)+360)%360);
+  document.getElementById('ar-deg').textContent = deg + '°';
+  const facing = degToDir(deg);
+  document.getElementById('ar-dir-name').textContent = facing.dir;
+
+  // Gate info for center direction
+  const gate = ZX_DATA[facing.dir];
+  if (gate) {
+    document.getElementById('ar-gate-name').textContent = '🚪 ' + gate.name;
+    document.getElementById('ar-gate-type').textContent = gate.type;
+
+    let advice = '';
+    if (currentPerson && currentPerson.zong) {
+      const ming = calcSumDigit(currentPerson.zong);
+      const pos = PERSONAL_POS[ming];
+      if (pos) {
+        if (facing.dir===pos.吉) advice = '⭐ 吉位 — ' + AR_ADVICE.吉;
+        else if (facing.dir===pos.財) advice = '💰 財位 — ' + AR_ADVICE.財;
+        else if (facing.dir===pos.兇) advice = '⚠️ 兇位 — ' + AR_ADVICE.兇;
+        else if (facing.dir===pos.忌) advice = '🚫 忌位 — ' + AR_ADVICE.忌;
+      }
+    }
+    document.getElementById('ar-gate-advice').textContent = advice;
+  }
+
+  // Render floating direction labels
+  renderARLabels(deg);
+}
+
+const AR_DIRS = [
+  {dir:'北',deg:0},{dir:'東北',deg:45},{dir:'東',deg:90},{dir:'東南',deg:135},
+  {dir:'南',deg:180},{dir:'西南',deg:225},{dir:'西',deg:270},{dir:'西北',deg:315}
+];
+let _arLabelEls = null;     // 快取的 DOM 元素，建立一次後重複使用
+let _arTagSig = '';         // 記錄上次的命宮，命宮沒變就不重建標籤文字
+
+// 建立 8 個方位標籤（只執行一次）
+function buildARLabels() {
+  const container = document.getElementById('ar-dirs');
+  container.innerHTML = '';
+  _arLabelEls = {};
+  AR_DIRS.forEach(d => {
+    const gate = ZX_DATA[d.dir];
+    const role = DIR_ROLE[d.dir] || '';
+    const el = document.createElement('div');
+    el.className = 'ar-dir-label';
+    el.innerHTML =
+      `<div class="dir-name">${d.dir}</div>`+
+      `<div class="dir-gate">${gate ? gate.short : ''}</div>`+
+      `<div class="dir-tag-slot"></div>`+
+      `<div class="dir-role">${role}</div>`;
+    container.appendChild(el);
+    _arLabelEls[d.dir] = el;
+  });
+  _arTagSig = '';
+}
+
+// 更新吉財兇忌標籤（只在命宮改變時執行）
+function updateARTags() {
+  const ming = (currentPerson && currentPerson.zong) ? calcSumDigit(currentPerson.zong) : null;
+  const sig = String(ming);
+  if (sig === _arTagSig) return; // 沒變就跳過，避免閃爍
+  _arTagSig = sig;
+  const pos = ming ? PERSONAL_POS[ming] : null;
+  AR_DIRS.forEach(d => {
+    const slot = _arLabelEls[d.dir].querySelector('.dir-tag-slot');
+    let tag = '';
+    if (pos) {
+      if (d.dir===pos.吉) tag='<div class="dir-tag ji">⭐ 吉位</div>';
+      else if (d.dir===pos.財) tag='<div class="dir-tag cai">💰 財位</div>';
+      else if (d.dir===pos.兇) tag='<div class="dir-tag xiong">⚠️ 兇位</div>';
+      else if (d.dir===pos.忌) tag='<div class="dir-tag ji2">🚫 忌位</div>';
+    }
+    slot.innerHTML = tag;
+  });
+}
+
+function renderARLabels(heading) {
+  if (!_arLabelEls) buildARLabels();
+  updateARTags();
+  const FOV = 70; // 相機大約視野角度
+
+  AR_DIRS.forEach(d => {
+    const el = _arLabelEls[d.dir];
+    // 與目前朝向的角度差（標準化到 -180..180）
+    let diff = d.deg - heading;
+    while (diff > 180) diff -= 360;
+    while (diff < -180) diff += 360;
+
+    // 超出可視範圍就隱藏（不刪除元素，保留 CSS 動畫）
+    if (Math.abs(diff) > 90) {
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      return;
+    }
+
+    const xPct = 50 + (diff / FOV) * 100;
+    const scale = 1 - Math.abs(diff)/120 * 0.3;
+    const opacity = 1 - Math.abs(diff)/90 * 0.5;
+
+    // 只更新位置/透明度 → CSS transition 接手，畫面平滑不閃跳
+    el.style.left = xPct + '%';
+    el.style.opacity = opacity.toFixed(2);
+    el.style.transform = `translate(-50%,-50%) scale(${scale.toFixed(2)})`;
+  });
+}
+
+// ===== Init =====
+window.addEventListener('resize', ()=>{ if(currentMode==='compass') initCanvas(); });
+window.addEventListener('load', ()=>{
+  initCanvas();
+
+  // Auto-load first person if available
+  const persons = loadPersons();
+  if (persons.length>0) {
+    currentPerson = persons[0];
+    document.getElementById('top-person').textContent = currentPerson.name+'・命宮'+calcSumDigit(currentPerson.zong);
+  }
+
+  drawCompass(0);
+  enableManualMode();
+
+  // 自動啟動指南針
+  startCompass();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+{
+  "template_name": "jblin0213_github_io",
+  "version": "1.0.0",
+  "generated_at": "2026-11-30T05:58:41.899701+00:00",
+  "root_element": "html",
+  "repeated_blocks": [
+    {
+      "selector": "div.card-title",
+      "frequency": 16,
+      "variables": [
+        "span"
+      ]
+    },
+    {
+      "selector": "div.s2t-hint",
+      "frequency": 2,
+      "variables": []
+    },
+    {
+      "selector": "div.card",
+      "frequency": 16,
+      "variables": [
+        "cmp-card-title",
+        "comparison-content",
+        "card-title",
+        "age-info",
+        "char-analysis",
+        "arch-svg-wrap",
+        "activation-note",
+        "flowkutsu-section",
+        "qiancheng-section",
+        "five-grids",
+        "wuxing-analysis",
+        "palace-tables",
+        "note",
+        "person-b-title",
+        "age-info_b",
+        "activation-note_b",
+        "flowkutsu-section_b",
+        "qiancheng-section_b",
+        "five-grids_b",
+        "wuxing-analysis_b",
+        "palace-tables_b"
+      ]
+    },
+    {
+      "selector": "div.arch-svg-wrap",
+      "frequency": 2,
+      "variables": []
+    },
+    {
+      "selector": "div.note",
+      "frequency": 2,
+      "variables": []
+    }
+  ],
+  "static_elements": [
+    {
+      "selector": "header",
+      "type": "fixed"
+    },
+    {
+      "selector": "main",
+      "type": "fixed"
+    }
+  ]
+}
