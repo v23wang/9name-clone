@@ -64,6 +64,12 @@ input.input-err{border-color:#cc2200!important;background:#fff5f5!important}
 .bdate{display:flex;gap:7px;align-items:center}
 .bdate input{flex:1}
 .bdate span{color:var(--sub);font-weight:bold;font-size:1.1em}
+.era-switch{display:inline-flex;gap:0;margin-left:8px;vertical-align:middle}
+.era-switch input{display:none}
+.era-switch label{cursor:pointer;font-size:.8em;padding:2px 9px;border:1px solid var(--border);color:var(--sub);background:#fff;transition:all .15s;user-select:none}
+.era-switch label:first-of-type{border-radius:5px 0 0 5px}
+.era-switch label:last-of-type{border-radius:0 5px 5px 0;border-left:none}
+.era-switch input:checked+label{background:#8B1A1A;border-color:#8B1A1A;color:#fff}
 .btn{background:linear-gradient(135deg,var(--red),#6b0e0e);color:#f5e6c8;border:none;border-radius:7px;padding:13px;font-size:1.1em;font-family:inherit;cursor:pointer;letter-spacing:3px;width:100%;margin-top:12px;box-shadow:0 3px 10px rgba(139,26,26,.3);transition:all .2s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(139,26,26,.4)}
 .char-boxes{display:flex;gap:14px;flex-wrap:wrap}
@@ -274,7 +280,10 @@ th{background:#f8efd8;color:var(--red);font-weight:bold;font-size:.9em}
         <div id="s2t-hint-a" class="s2t-hint"></div>
       </div>
       <div class="if">
-        <label>出生年月日（民國）</label>
+        <label>出生年月日<span class="era-switch" id="era-a">
+          <input type="radio" name="era_a" id="era_a_roc" value="roc" checked onchange="onEraChange('a')"><label for="era_a_roc">民國</label>
+          <input type="radio" name="era_a" id="era_a_ad" value="ad" onchange="onEraChange('a')"><label for="era_a_ad">公元</label>
+        </span></label>
         <div class="bdate">
           <input type="text" inputmode="numeric" pattern="[0-9]*" id="by" name="birth_year" autocomplete="on" placeholder="年" maxlength="3" style="max-width:65px" oninput="validateDate(this,'year')">
           <span>/</span>
@@ -319,9 +328,12 @@ th{background:#f8efd8;color:var(--red);font-weight:bold;font-size:.9em}
           <div id="s2t-hint-b" class="s2t-hint"></div>
         </div>
         <div class="if">
-          <label>出生年月日（民國）</label>
+          <label>出生年月日<span class="era-switch" id="era-b">
+            <input type="radio" name="era_b" id="era_b_roc" value="roc" checked onchange="onEraChange('b')"><label for="era_b_roc">民國</label>
+            <input type="radio" name="era_b" id="era_b_ad" value="ad" onchange="onEraChange('b')"><label for="era_b_ad">公元</label>
+          </span></label>
           <div class="bdate">
-            <input type="text" inputmode="numeric" pattern="[0-9]*" id="by_b" name="birth_year_b" autocomplete="on" placeholder="年" maxlength="3" style="max-width:65px" oninput="validateDate(this,'year');saveForm()">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" id="by_b" name="birth_year_b" autocomplete="on" placeholder="年" maxlength="4" style="max-width:65px" oninput="validateDate(this,'year');saveForm()">
             <span>/</span>
             <input type="text" inputmode="numeric" pattern="[0-9]*" id="bm_b" name="birth_month_b" autocomplete="on" placeholder="月" maxlength="2" style="max-width:55px" oninput="validateDate(this,'month');saveForm()">
             <span>/</span>
@@ -469,6 +481,26 @@ const ELEMENT_COLOR={木:'#2a7a2a',火:'#cc2200',土:'#a07800',金:'#9a7b2a',水
 const SHENG={木:'火',火:'土',土:'金',金:'水',水:'木'};
 const KE={木:'土',土:'水',水:'火',火:'金',金:'木'};
 const TODAY=new Date();
+
+/* ── 紀年模式：民國 / 公元（內部一律轉為民國年參與原有計算）── */
+const eraCfg={a:'roc',b:'roc'};
+function getEra(who){return eraCfg[who]||'roc';}
+function readByInput(id,who){
+  const raw=parseInt(document.getElementById(id).value)||0;
+  if(!raw)return 0;
+  return getEra(who)==='ad' ? raw-1911 : raw;   // 轉成民國年
+}
+function eraLabel(who){return getEra(who)==='ad'?'公元':'民國';}
+function onEraChange(who){
+  eraCfg[who]=document.querySelector(`input[name="era_${who}"]:checked`).value;
+  const inp=document.getElementById(who==='a'?'by':'by_b');
+  inp.maxLength=getEra(who)==='ad'?4:3;
+  inp.value='';
+  inp.classList.remove('input-err');
+  const eb=inp.closest('.if')?.querySelector('.input-err-msg');
+  if(eb){eb.textContent='';eb.classList.remove('show');}
+  saveForm();
+}
 
 /* ── 思考基因查詢表（父母宮×疾惡宮）── */
 const WUXING_GENE={
@@ -666,7 +698,7 @@ function calcYearStartAge(by,bm,bd){
   return TODAY.getFullYear()-1911-by+1;
 }
 
-function getAgeRange(by,bm,bd){
+function getAgeRange(by,bm,bd,who){
   const cur=TODAY.getFullYear();
   const cutoff=((bm+5)%12)+1;
   const isPast=TODAY>new Date(cur,cutoff-1,bd);
@@ -675,7 +707,11 @@ function getAgeRange(by,bm,bd){
   const sm=m2s[cutoff-1];
   const pm=m2s[cutoff===1?11:cutoff-2];
   const eD=bd-1>0?bd-1:bd;
-  return`民國${sY-1911}年${sm}月${bd}日 ～ 民國${sY+1-1911}年${pm}月${eD}日`;
+  const ad = getEra(who||'a')==='ad';
+  const y1 = sY-1911, y2 = sY+1-1911;
+  const tag = ad?'公元':'民國';
+  const sy = ad?y1+1911:y1, ey = ad?y2+1911:y2;
+  return`${tag}${sy}年${sm}月${bd}日 ～ ${tag}${ey}年${pm}月${eD}日`;
 }
 
 /* ── 宮位發動年齡 ── */
@@ -735,6 +771,8 @@ function saveForm(){
     localStorage.setItem('jb_bm_b',document.getElementById('bm_b').value);
     localStorage.setItem('jb_bd_b',document.getElementById('bd_b').value);
     localStorage.setItem('jb_fuxing_b',document.getElementById('fuxing_b').checked?'1':'0');
+    localStorage.setItem('jb_era_a',getEra('a'));
+    localStorage.setItem('jb_era_b',getEra('b'));
   }catch(e){}
 }
 function loadForm(){
@@ -759,6 +797,15 @@ function loadForm(){
     if(bmb)document.getElementById('bm_b').value=bmb;
     if(bdb)document.getElementById('bd_b').value=bdb;
     if(fxb)document.getElementById('fuxing_b').checked=fxb==='1';
+    const ea=localStorage.getItem('jb_era_a'),eb=localStorage.getItem('jb_era_b');
+    if(ea==='ad'||eb==='ad'){
+      eraCfg.a = ea==='ad'?'ad':'roc';
+      eraCfg.b = eb==='ad'?'ad':'roc';
+      document.getElementById('era_a_'+eraCfg.a).checked=true;
+      document.getElementById('era_b_'+eraCfg.b).checked=true;
+      document.getElementById('by').maxLength = eraCfg.a==='ad'?4:3;
+      document.getElementById('by_b').maxLength = eraCfg.b==='ad'?4:3;
+    }
   }catch(e){}
 }
 window.addEventListener('DOMContentLoaded',loadForm);
@@ -770,7 +817,11 @@ function validateDate(el,type){
   let err='';
   if(type==='month'&&el.value.length>0&&(v<1||v>12))err='月份需介於 1〜12';
   if(type==='day'&&el.value.length>0&&(v<1||v>31))err='日期需介於 1〜31';
-  if(type==='year'&&el.value.length>0&&(v<1||v>120))err='民國年需介於 1〜120';
+  if(type==='year'&&el.value.length>0){
+    const ad=getEra(el.id==='by_b'?'b':'a')==='ad';
+    err = ad ? (v<1912||v>2031 ? '公元年需介於 1912〜2031' : '')
+             : (v<1||v>120 ? '民國年需介於 1〜120' : '');
+  }
   el.classList.toggle('input-err',!!err);
   const errEl=el.closest('.if')?.querySelector('.input-err-msg')||document.getElementById('date-err');
   if(errEl){errEl.textContent=err;errEl.classList.toggle('show',!!err);}
@@ -779,7 +830,7 @@ function validateDate(el,type){
 /* ── 查詢入口 ── */
 function doQuery(){
   const name=document.getElementById('name').value.trim();
-  const by=parseInt(document.getElementById('by').value)||0;
+  const by=readByInput('by','a');
   const bm=parseInt(document.getElementById('bm').value)||0;
   const bd=parseInt(document.getElementById('bd').value)||0;
   const isFX=document.getElementById('fuxing').checked;
@@ -788,7 +839,7 @@ function doQuery(){
   const len=chars.length;
   if(isFX){if(len<3||len>4){alert('複姓姓名請輸入3至4個字');return;}}
   else{if(len<2||len>3){alert('請輸入2至3個字的姓名');return;}}
-  if(!by||!bm||!bd){alert('請輸入完整出生年月日（民國）');return;}
+  if(!by||!bm||!bd){alert(`請輸入完整出生年月日（${eraLabel('a')}）`);return;}
   const unknowns=chars.filter(c=>c&&!getStrokes(s2tChar(c))&&!manualOverrides[s2tChar(c)]&&!getStrokes(c)&&!manualOverrides[c]);
   const ms=document.getElementById('manual-section');
   if(unknowns.length>0){
@@ -806,7 +857,7 @@ function doQuery(){
   const hasPersonB=!!(nameB_check&&(parseInt(document.getElementById('by_b').value)||0));
   if(hasPersonB){
     const nameB=nameB_check;
-    const byB=parseInt(document.getElementById('by_b').value)||0;
+    const byB=readByInput('by_b','b');
     const bmB=parseInt(document.getElementById('bm_b').value)||0;
     const bdB=parseInt(document.getElementById('bd_b').value)||0;
     const isFXB=document.getElementById('fuxing_b').checked;
@@ -938,7 +989,7 @@ function render(name,by,bm,bd,isFX){
   }
   const grids=calcGrids(s,n1,n2,n3,isFX);
   const age=calcAge(by,bm,bd);
-  renderAge(age,by,bm,bd,getAgeRange(by,bm,bd));
+  renderAge(age,by,bm,bd,getAgeRange(by,bm,bd,'a'));
   renderChars(chars,s,n1,n2,n3,isFX);
   lastSvgA=renderDiagram(chars,grids,s,n1,n2,n3,isFX);
   renderActivationNote(grids,age,chars,isFX);
@@ -969,11 +1020,14 @@ function render(name,by,bm,bd,isFX){
 
 /* ── 年齡資訊 ── */
 function renderAge(age,by,bm,bd,range){
+  const who = renderContext === '_b' ? 'b' : 'a';
+  const ad = getEra(who) === 'ad';
+  const dispYear = ad ? by + 1911 : by;
   targetEl('age-info').innerHTML=`
     <div class="ainfo">
       <span class="abadge">虛歲 ${age} 歲</span>
       <div class="arange">
-        <div>出生：民國 ${by} 年 ${bm} 月 ${bd} 日</div>
+        <div>出生：${ad?'公元':'民國'} ${dispYear} 年 ${bm} 月 ${bd} 日</div>
         <div>本命年週期：${range}</div>
       </div>
     </div>`;
@@ -1653,7 +1707,7 @@ async function searchCeleb(){
     html+=`<b style="color:#2a6000">✅ 找到了！</b><br>`;
     html+=`👤 姓名：${nameVal}`;
     if(hasAlias)html+=`<br>📝 本名：${birthName}`;
-    html+=`<br>🎂 生日：民國 ${rocY} 年 ${month} 月 ${day} 日`;
+    html+=`<br>🎂 生日：${getEra('a')==='ad'?'公元 '+(rocY+1911):'民國 '+rocY} 年 ${month} 月 ${day} 日`;
     html+=`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">`;
     html+=`<span style="font-size:.82em;color:#7a5430;white-space:nowrap">帶入到：</span>`;
     html+=`<button onclick="celebFillIn(1)" style="background:#8B1A1A;color:#f5e6c8;border:none;border-radius:8px;padding:7px 18px;font-size:.88em;cursor:pointer;font-family:inherit;font-weight:bold">👤 第一人</button>`;
@@ -1671,19 +1725,23 @@ async function searchCeleb(){
 function celebFillIn(person){
   const d=window._celebData;
   if(!d)return;
+  const who=person===2?'b':'a';
+  const yr=getEra(who)==='ad' ? d.rocY+1911 : d.rocY;
   if(person===2){
     document.getElementById('name_b').value=d.name;
-    document.getElementById('by_b').value=d.rocY;
+    document.getElementById('by_b').value=yr;
     document.getElementById('bm_b').value=d.month;
     document.getElementById('bd_b').value=d.day;
     updateS2THint(d.name,'s2t-hint-b');
   }else{
     document.getElementById('name').value=d.name;
-    document.getElementById('by').value=d.rocY;
+    document.getElementById('by').value=yr;
     document.getElementById('bm').value=d.month;
     document.getElementById('bd').value=d.day;
     updateS2THint(d.name,'s2t-hint-a');
   }
+  validateDate(document.getElementById(person===2?'by_b':'by'),'year');
+  saveForm();
   const label=person===2?'第二人':'第一人';
   document.getElementById('celeb-result').innerHTML=
     `<div style="color:#4a7000;font-size:.88em;padding:4px 0">✅ 已帶入「${d.name}」到${label}欄位，請確認後點「開始計算」</div>`;
@@ -1712,7 +1770,7 @@ function doRenderB(nameB,byB,bmB,bdB,isFXB,nameA,byA,bmA,bdA,isFXA){
     const _jhB=calcJihuiInfo(dataB.grids.zong,_xbB);
     const _elemB=n=>{const m={1:'木',2:'木',3:'火',4:'火',5:'土',6:'土',7:'金',8:'金',9:'水',0:'水'};return m[n%10]||m[0];};
   }catch(e){}
-  renderAge(dataB.age,byB,bmB,bdB,getAgeRange(byB,bmB,bdB));
+  renderAge(dataB.age,byB,bmB,bdB,getAgeRange(byB,bmB,bdB,'b'));
   lastSvgB=renderDiagram(dataB.chars,dataB.grids,dataB.s,dataB.n1,dataB.n2,dataB.n3,isFXB);
   try{
     const _fyB2=calcFlowYear(dataB.grids.zong,dataB.age);
