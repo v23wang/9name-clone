@@ -297,6 +297,7 @@ th{background:#f8efd8;color:var(--red);font-weight:bold;font-size:.9em}
           <input type="text" inputmode="numeric" pattern="[0-9]*" id="bd" name="birth_day" autocomplete="off" placeholder="日" maxlength="2" style="max-width:55px" oninput="validateDate(this,'day')">
         </div>
         <div id="date-err" class="input-err-msg"></div>
+        <div style="font-size:.76em;color:#999;margin-top:4px">選填：只填姓名即可查靜態命格與機會點；補齊出生年月日才會顯示流年運程。</div>
       </div>
     </div>
     <div class="fuxing-row">
@@ -1043,7 +1044,8 @@ function doQuery(){
   if(isFX){if(len<3||len>4){alert('複姓姓名請輸入3至4個字');return;}}
   else{if(len<2||len>3){alert('請輸入2至3個字的姓名');return;}}
   const hasBirth=!!(by&&bm&&bd);
-  if((by||bm||bd)&&!hasBirth){alert(`出生年月日請填寫完整（${eraLabel('a')}），或全部留空只查姓名靜態結果`);return;}
+  // 放寬：生日不必填滿。只填年份／年月也可查靜態結果與機會點（機會點不依賴生日）；
+  // 只有虛歲、流年運程、宮位發動等完全生日項目會顯示提示。
   if(hasBirth&&!viewYearValid()){alert('查詢基準年份不能早於出生年份');return;}
   const unknowns=chars.filter(c=>c&&!getStrokes(s2tChar(c))&&!manualOverrides[s2tChar(c)]&&!getStrokes(c)&&!manualOverrides[c]);
   const ms=document.getElementById('manual-section');
@@ -1066,7 +1068,7 @@ function doQuery(){
     const bmB=parseInt(document.getElementById('bm_b').value)||0;
     const bdB=parseInt(document.getElementById('bd_b').value)||0;
     const hasBirthB=!!(byB&&bmB&&bdB);
-    if((byB||bmB||bdB)&&!hasBirthB){alert(`第二人出生年月日請填寫完整（${eraLabel('b')}），或全部留空只查姓名關係`);return;}
+    // 放寬：第二人生日同樣不必填滿，未填滿則略過完全生日項目，靜態結果與機會點照常顯示。
     const isFXB=document.getElementById('fuxing_b').checked;
     const charsB=Array.from(nameB).map(s2tChar);
     const unknownsB=charsB.filter(c=>c&&!getStrokes(s2tChar(c))&&!manualOverrides[s2tChar(c)]&&!getStrokes(c)&&!manualOverrides[c]);
@@ -1246,10 +1248,18 @@ function render(name,by,bm,bd,isFX){
 /* ── 無生日時的提示（靜態结果照常顯示，仅年齡/流年/發動項提示補填生日）── */
 function birthHintHtml(slot){
   const who=slot==='b'?'第二人':'查詢者';
+  const suf=slot==='b'?'_b':'';
+  const y=parseInt((document.getElementById('by'+suf)?.value)||0)||0;
+  const m=parseInt((document.getElementById('bm'+suf)?.value)||0)||0;
+  const d=parseInt((document.getElementById('bd'+suf)?.value)||0)||0;
+  const partial=!!(y||m||d);
+  const why=partial
+    ? `${who}的出生年月日尚未填寫完整（已填：${[y?'年':'',m?'月':'',d?'日':''].filter(Boolean).join('、')}）。補齊月日後即可顯示。`
+    : `未填寫${who}的出生年月日，故此項（虛歲／流年／發動）暫不顯示。`;
   return `<div style="padding:12px 16px;background:#fffaf0;border:1px dashed #e0c88a;border-radius:8px;color:#8a6d2f;font-size:.86em;line-height:1.8">
-    <b style="color:#8B1A1A">✦ 此項需出生年月日</b><br>
-    未填寫${who}的出生年月日，故此項（虛歲／流年／發動）暫不顯示。<br>
-    姓名筆劃、五格、命格基本架構、命宮星座、五行生剋與機會點已正常運算於上方各卡片。
+    <b style="color:#8B1A1A">✦ 此項需完整出生年月日</b><br>
+    ${why}<br>
+    姓名筆劃、五格、命格基本架構、命宮星座、五行生剋與<b>機會點（不需生日）</b>已正常運算於上方各卡片。
   </div>`;
 }
 
@@ -1885,7 +1895,7 @@ function buildFlowKutsuCardStatic(grids,bg,border){
   return`<div style="background:${bg};border:1px solid ${border};border-radius:8px;padding:14px;text-align:center">
     <div style="font-size:.72em;color:#8B1A1A;margin-bottom:4px;font-weight:bold">✦ 查詢基準：西元 ${VIEW_YEAR} 年${VIEW_YEAR!==TODAY.getFullYear()?'（非今年）':''}</div>
     <div style="padding:9px 12px;background:#fffaf0;border:1px dashed #e0c88a;border-radius:8px;color:#8a6d2f;font-size:.82em;line-height:1.7;margin-bottom:10px">
-      <b style="color:#8B1A1A">流年運程需出生年月日</b> — 填寫生日後顯示今年十長生運程與大運口訣；機會點不受影響，已如期顯示於下。
+      <b style="color:#8B1A1A">流年運程需完整出生年月日</b> — 補齊月日後顯示今年十長生運程與大運口訣；機會點不受生日影響，只憑姓名與基準年份即可計算，已如期顯示於下。
     </div>
     <div style="margin-top:4px;padding-top:10px;border-top:1px dashed #ddd">
       <div style="font-size:.75em;color:#aaa;margin-bottom:5px">▸ 命宮機會點（${jiYearLabel()}${jiYear}年・相併數${xbNow}）</div>
