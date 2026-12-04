@@ -1,1 +1,44 @@
-IyDkuZ3lrqvlp5PlkI3nrJTliJLmn6Xor6Ig4oCUIOWkjeWIu+eJiAoK5pys56uZ5pivIFvkuZ3lrqvlp5PlkI3nrJTliJLmn6Xor6LvvIg5bmFtZe+8iV0oaHR0cHM6Ly9qYmxpbjAyMTMuZ2l0aHViLmlvLzluYW1lLykg55qEKirlrZfoioLnuqflpI3liLvlia/mnKwqKu+8jOeUqOS6jioq5Liq5Lq65a2m5Lmg56CU56m2KirjgIIKCi0gKirljp/nq5kqKu+8mmh0dHBzOi8vamJsaW4wMjEzLmdpdGh1Yi5pby85bmFtZS8KLSAqKuWOn+mhueebrioq77yaaHR0cHM6Ly9naXRodWIuY29tL2pibGluMDIxMy85bmFtZSDvvIjkvZzogIXvvJpqYmxpbjAyMTPvvIkKLSAqKuWkjeWIu+ivtOaYjioq77ya5Z+65LqO5Y6f56uZIGBpbmRleC5odG1sYCDlrozmlbTlpI3liLvvvIzlhoXltYzlrZflupMgYERCYO+8iDQ4NDMg5a2X77yJ44CB566A57mB5pig5bCEIGBTMlRg77yIMzg4MiDmnaHvvInlj4rkupTmoLzmjpLnm5jnrpfms5UgYGNhbGNHcmlkcygpYCDlnYflrozmlbTkv53nlZnjgIIKCiMjIOacrOWcsOaUueWKqO+8iOebuOWvueWOn+erme+8iQoKMS4gKirlh7rnlJ/lubTku73mlK/mjIHjgIzmsJHlm73vvI/lhazlhYPjgI3liIfmjaIqKu+8mui+k+WFpeWMuuaWsOWinue6quW5tOWIh+aNouaOp+S7tu+8iOesrOS4gOS6uuOAgeesrOS6jOS6uuWQhOiHqueLrOeri++8ieOAgumAieaLqeWFrOWFg+aXtui+k+WFpSA0IOS9jeW5tOS7ve+8jOWGhemDqOiHquWKqOWHjyAxOTExIOi9rOS4uuawkeWbveW5tOWPguS4juWOn+acieiuoeeul++8jOaJgOacieaOkuebmC/mtYHlubTnu5PmnpzkuI7ljp/nq5nlj6PlvoTlrozlhajkuIDoh7TjgILliIfmjaLkvJrmuIXnqbrlubTku73ovpPlhaXlubbmm7TmlrDmoKHpqozojIPlm7TvvIjmsJHlm70gMeKAkzEyMCAvIOWFrOWFgyAxOTEy4oCTMjAzMe+8ieOAgei+k+WFpeahhumVv+W6puS4jue7k+aenOaYvuekuu+8m+aooeW8j+mAieaLqeiusOWFpSBsb2NhbFN0b3JhZ2XjgILlkI3kurrlv6vmn6XluKblhaXnlJ/ml6Xml7bmjInlvZPliY3mqKHlvI/ovazmjaLmmL7npLrjgIIKCjIuICoq5LqR56uv5p+l6K+i5pel5b+XKirvvJrmr4/mrKHmiJDlip/mjpLnm5jvvIjljZXkurrvvI/lj4zkurrvvI/miYvliqjnrJTnlLvnoa7orqTlkI7vvInkvJrlvILmraXlhpnlhaXkuIDmnaHmn6Xor6LorrDlvZXliLDkupHmlbDmja7lupPvvIzlrZfmrrXkuLrvvJrlp5PlkI3jgIHnuqrlubTmqKHlvI/jgIHlh7rnlJ/lubTmnIjml6XjgIHlhoXpg6jmsJHlm73lubTjgIHnrKzlh6DkurrvvIhzbG90IGEvYu+8ieOAgeaXtumXtOOAguiusOW9leS7heWPr+eUseermeS4u+WcqOWQjuWPsOaVsOaNruW6k+mdouadv+afpeeci++8jCoq5YmN56uv5pegIFNFTEVDVCDmnYPpmZDvvIzorr/lrqLor7vkuI3liLDku7vkvZXorrDlvZUqKu+8iFJMUyDlj6rlvIDmlL4gSU5TRVJU77yJ44CCU0RLIOWKoOi9veaIluWGmeWFpeWksei0peaXtumdmem7mOi3s+i/h++8jOS4jeW9seWTjeaOkuebmOWKn+iDveOAguaVsOaNrumhu+WcqCBXb3JrQnVkZHkg5Y+R5biD55qE5Z+f5ZCN5LiL6K6/6Zeu5omN5Lya5YaZ5YWl77yI5LqR5pyN5Yqh5qCh6aqMIE9yaWdpbu+8ie+8m0dpdEh1YiBQYWdlcyDln5/lkI3kuI3kvJrlhpnlhaXjgIIKCiMjIOeJiOadg+S4jueUqOmAlOWjsOaYjgoK5pys5Ymv5pys5LuF55So5LqO5Liq5Lq65a2m5Lmg5LiO5oqA5pyv56CU56m277yM5LiN5Luj6KGo5Y6f5L2c6ICF56uL5Zy677yM5LiN55So5LqO5Lu75L2V5ZWG5Lia55So6YCU44CC56uZ54K55YWo6YOo5p2D5Yip5b2S5Y6f5L2c6ICFIGpibGluMDIxMyDmiYDmnInjgILoi6Xljp/kvZzogIXorqTkuLrmnKzlia/mnKzkuI3lrpzlhazlvIDvvIzlj6/ogZTns7vku5PlupPmjIHmnInkurrliKDpmaTjgIIKCiMjIOebruW9lee7k+aehAoKYGBgCmluZGV4Lmh0bWwgICAgICAgICAg5Li76aG16Z2i77yI5ZCr5YaF5bWM5a2X5bqT5LiO5o6S55uY6YC76L6R77yJCmJhbm5lci5wbmcgICAgICAgICAg6aaW6aG15qiq5bmFCmljb24tMTkyLnBuZyAgICAgICAgUFdBIOWbvuaghwptYW5pZmVzdC5qc29uICAgICAgIFBXQSDphY3nva4KZW52L2luZGV4Lmh0bWwgICAgICDnjq/looMv5ZCN5Lq66LWE5paZ5a2Q6aG1CmNvbXBhc3MvaW5kZXguaHRtbCAg572X55uY5a2Q6aG1CmRvY3MvICAgICAgICAgICAgICAg5L2/55So57uT5p6E6L+Y5Y6fIHNraWxsIOeUn+aIkOeahOmhtemdoue7k+aehOWIhuaekApgYGAKCiMjIOacrOWcsOi/kOihjAoKYGBgYmFzaApjZCA5bmFtZV9jbG9uZQpweXRob24gLW0gaHR0cC5zZXJ2ZXIgODc2NSAtLWJpbmQgMTI3LjAuMC4xCmBgYAoK5rWP6KeI5Zmo5omT5byAIGh0dHA6Ly8xMjcuMC4wLjE6ODc2NS8KCiMjIOmDqOe9suWIsCBHaXRIdWIgUGFnZXMKCjEuIOWwhuacrOebruW9leWGheWuueaOqOmAgeWIsOebruagh+S7k+W6k+eahCBgbWFpbmAg5YiG5pSv44CCCjIuIOS7k+W6kyBTZXR0aW5ncyDihpIgUGFnZXMg4oaSIEJ1aWxkIGFuZCBkZXBsb3ltZW5077yaU291cmNlIOmAiSBgRGVwbG95IGZyb20gYSBicmFuY2hg77yMQnJhbmNoIOmAiSBgbWFpbmAgLyBgLyhyb290KWDvvIzkv53lrZjjgIIKMy4g6K6/6ZeuIGBodHRwczovLzznlKjmiLflkI0+LmdpdGh1Yi5pby885LuT5bqT5ZCNPi9g44CCCg==
+# 九宫姓名笔划查询 — 复刻版
+
+本站是 [九宫姓名笔划查询（9name）](https://jblin0213.github.io/9name/) 的**字节级复刻副本**，用于**个人学习研究**。
+
+- **原站**：https://jblin0213.github.io/9name/
+- **原项目**：https://github.com/jblin0213/9name （作者：jblin0213）
+- **复刻说明**：基于原站 `index.html` 完整复刻，内嵌字库 `DB`（4843 字）、简繁映射 `S2T`（3882 条）及五格排盘算法 `calcGrids()` 均完整保留。
+
+## 本地改动（相对原站）
+
+1. **出生年份支持「民国／公元」切换**：输入区新增纪年切换控件（第一人、第二人各自独立）。选择公元时输入 4 位年份，内部自动减 1911 转为民国年参与原有计算，所有排盘/流年结果与原站口径完全一致。切换会清空年份输入并更新校验范围（民国 1–120 / 公元 1912–2031）、输入框长度与结果显示；模式选择记入 localStorage。名人快查带入生日时按当前模式转换显示。
+
+2. **云端查询日志**：每次成功排盘（单人／双人／手动笔画确认后）会异步写入一条查询记录到云数据库，字段为：姓名、纪年模式、出生年月日、内部民国年、第几人（slot a/b）、时间。记录仅可由站主在后台数据库面板查看，**前端无 SELECT 权限，访客读不到任何记录**（RLS 只开放 INSERT）。SDK 加载或写入失败时静默跳过，不影响排盘功能。数据须在 WorkBuddy 发布的域名下访问才会写入（云服务校验 Origin）；GitHub Pages 域名不会写入。
+
+## 版权与用途声明
+
+本副本仅用于个人学习与技术研究，不代表原作者立场，不用于任何商业用途。站点全部权利归原作者 jblin0213 所有。若原作者认为本副本不宜公开，可联系仓库持有人删除。
+
+## 目录结构
+
+```
+index.html          主页面（含内嵌字库与排盘逻辑）
+banner.png          首页横幅
+icon-192.png        PWA 图标
+manifest.json       PWA 配置
+env/index.html      环境/名人资料子页
+compass/index.html  罗盘子页
+docs/               使用结构还原 skill 生成的页面结构分析
+```
+
+## 本地运行
+
+```bash
+cd 9name_clone
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+浏览器打开 http://127.0.0.1:8765/
+
+## 部署到 GitHub Pages
+
+1. 将本目录内容推送到目标仓库的 `main` 分支。
+2. 仓库 Settings → Pages → Build and deployment：Source 选 `Deploy from a branch`，Branch 选 `main` / `/(root)`，保存。
+3. 访问 `https://<用户名>.github.io/<仓库名>/`。
