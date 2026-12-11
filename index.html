@@ -1915,7 +1915,7 @@ function buildFlowKutsuCard(grids,age,yearAge,bg,border){
   const fy=calcFlowYear(grids.zong,age);
   const xbNow=calcJihuiXb();
   const jh=calcJihuiInfo(grids.zong,xbNow);
-  const kutsuStageName=calcFlowYear(grids.zong,yearAge).stage.name;
+  const kutsuStageName=fy.stage.name; // 与上方流年運程統一：改用精細虛歲 age（原用 yearAge 整年固定虛歲，會與流年差一格）
   const k=JAHUI_KUTSU[kutsuStageName+'/'+jh.name];
   return`<div style="background:${bg};border:1px solid ${border};border-radius:8px;padding:14px;text-align:center">
     <div style="font-size:.72em;color:#8B1A1A;margin-bottom:4px;font-weight:bold">✦ 查詢基準：西元 ${VIEW_YEAR} 年${VIEW_YEAR!==TODAY.getFullYear()?'（非今年）':''}</div>
