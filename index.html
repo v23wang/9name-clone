@@ -2451,7 +2451,7 @@ function closeSvgModal(){
 // Service Worker
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('sw.js',{scope:'/9name/'}).catch(()=>{});
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
   });
 }
 
