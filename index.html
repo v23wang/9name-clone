@@ -18,8 +18,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="姓名查詢">
-<!-- 云查询日志 SDK（本地随站发布，避免 CDN 被墙导致写入静默失败） -->
-<script src="vendor/workbuddy-cloud-sdk.js"></script>
+/* 查询日志写入：Supabase REST（不再依赖 WorkBuddy 域名，GitHub Pages 可直接写） */
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>九宮姓名學筆劃查詢｜命宮・父母宮・疾厄宮・發動年免費計算</title>
@@ -584,15 +583,33 @@ function _qaFlush(){
   };
   next();
 }
-try{
-  if(window.WorkBuddyCloud&&WorkBuddyCloud.createWorkBuddyCloud){
-    _qlogCloud=WorkBuddyCloud.createWorkBuddyCloud({
-      endpoint:'https://jiugong-name-query.app.workbuddy.host',
-      oauthRelayBaseUrl:'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
-      publishableKey:'wbpk_NYAzNTrS4BpuJjfP5koPFH_XdoxZ4UBklBlFpuxrpVK41jh1kHHS0Yo'
+var _SB_URL='https://ghbenjrlfmdkmtpnumxt.supabase.co';
+var _SB_KEY='sb_publishable_LvpSfv6aYxnjCUk8zn-v9Q_7lTtTRFS';
+
+function _sbInsert(table,rec){
+  var body=Array.isArray(rec)?rec:[rec];
+  return fetch(_SB_URL+'/rest/v1/'+table,{
+    method:'POST',
+    headers:{
+      'apikey':_SB_KEY,
+      'Authorization':'Bearer '+_SB_KEY,
+      'Content-Type':'application/json',
+      'Prefer':'return=minimal'
+    },
+    body:JSON.stringify(body)
+  }).then(function(res){
+    if(res.ok)return {error:null};
+    return res.text().then(function(t){
+      return {error:{code:res.status,message:(t||'').slice(0,300)}};
     });
-  }
-}catch(e){_qlogCloud=null;}
+  }).catch(function(e){
+    return {error:{code:'network',message:String((e&&e.message)||e).slice(0,300)}};
+  });
+}
+
+_qlogCloud={database:{from:function(table){
+  return {insert:function(rec){return _sbInsert(table,rec);}};
+}}};
 window._qlogCloud=_qlogCloud;
 _qaFlush();
 /* 页面浏览埋点：每次加载记一条，与查询尝试共用 sid，便于串起同一会话的行为 */
