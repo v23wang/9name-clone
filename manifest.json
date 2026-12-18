@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#fffdf5",
-  "theme_color": "#8B1A1A",
+  "background_color": "#005AFF",
+  "theme_color": "#005AFF",
   "lang": "zh-TW",
   "categories": ["lifestyle", "utilities"],
   "icons": [
